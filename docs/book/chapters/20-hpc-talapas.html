@@ -126,7 +126,32 @@ div.csl-indent {
     "search-submit-button-title": "Submit",
     "search-label": "Search"
   }
-}</script>
+}</script><script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script><script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script><script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 </head>
 <body class="nav-sidebar docked quarto-light"><script id="quarto-html-before-body" type="application/javascript">
     const toggleBodyColorMode = (bsSheetEl) => {
@@ -655,7 +680,18 @@ div.csl-indent {
 <li><a href="#sec-hpc-resources" id="toc-sec-hpc-resources" class="nav-link" data-scroll-target="#sec-hpc-resources">Resources</a></li>
   </ul>
 </li>
-  <li><a href="#sec-hpc-stickle" id="toc-sec-hpc-stickle" class="nav-link" data-scroll-target="#sec-hpc-stickle"><span class="header-section-number">20.18</span> Running Example: The Stickleback Data</a></li>
+  <li>
+<a href="#sec-hpc-stickle" id="toc-sec-hpc-stickle" class="nav-link" data-scroll-target="#sec-hpc-stickle"><span class="header-section-number">20.18</span> Running Example: Differential Expression on Talapas</a>
+  <ul class="collapse">
+<li><a href="#sec-hpc-stickle-question" id="toc-sec-hpc-stickle-question" class="nav-link" data-scroll-target="#sec-hpc-stickle-question">The Question, and Why DESeq2</a></li>
+  <li><a href="#sec-hpc-stickle-setup" id="toc-sec-hpc-stickle-setup" class="nav-link" data-scroll-target="#sec-hpc-stickle-setup">Step 1: Put the Project on Talapas</a></li>
+  <li><a href="#sec-hpc-stickle-env" id="toc-sec-hpc-stickle-env" class="nav-link" data-scroll-target="#sec-hpc-stickle-env">Step 2: Rebuild the Environment from Its Record</a></li>
+  <li><a href="#sec-hpc-stickle-script" id="toc-sec-hpc-stickle-script" class="nav-link" data-scroll-target="#sec-hpc-stickle-script">Step 3: The Analysis Script</a></li>
+  <li><a href="#sec-hpc-stickle-sbatch" id="toc-sec-hpc-stickle-sbatch" class="nav-link" data-scroll-target="#sec-hpc-stickle-sbatch">Step 4: The SLURM Wrapper</a></li>
+  <li><a href="#sec-hpc-stickle-run" id="toc-sec-hpc-stickle-run" class="nav-link" data-scroll-target="#sec-hpc-stickle-run">Step 5: Submit, Monitor, Read the Log</a></li>
+  <li><a href="#sec-hpc-stickle-results" id="toc-sec-hpc-stickle-results" class="nav-link" data-scroll-target="#sec-hpc-stickle-results">Step 6: Interpret — and Reproduce</a></li>
+  </ul>
+</li>
   <li><a href="#sec-hpc-summary" id="toc-sec-hpc-summary" class="nav-link" data-scroll-target="#sec-hpc-summary"><span class="header-section-number">20.19</span> Summary</a></li>
   <li><a href="#sec-hpc-additional-reading" id="toc-sec-hpc-additional-reading" class="nav-link" data-scroll-target="#sec-hpc-additional-reading">Additional Reading</a></li>
   <li><a href="#sec-hpc-exercises" id="toc-sec-hpc-exercises" class="nav-link" data-scroll-target="#sec-hpc-exercises">Exercises</a></li>
@@ -2209,7 +2245,7 @@ Table&nbsp;20.10: The environment-tool ecosystem at a glance
 <li>
 <strong>Office Hours</strong>: Knight Library, Dream Lab 122E (Wednesdays 1-3pm)</li>
 </ul></section></section><section id="sec-hpc-stickle" class="level2" data-number="20.18"><h2 data-number="20.18" class="anchored" data-anchor-id="sec-hpc-stickle">
-<span class="header-section-number">20.18</span> Running Example: The Stickleback Data</h2>
+<span class="header-section-number">20.18</span> Running Example: Differential Expression on Talapas</h2>
 <div class="callout callout-style-default callout-note callout-titled" title="Running example">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -2220,31 +2256,163 @@ Table&nbsp;20.10: The environment-tool ecosystem at a glance
 </div>
 </div>
 <div class="callout-body-container callout-body">
-<p>This section applies the chapter to the course dataset described in <a href="01-introduction.html#sec-course-dataset" class="quarto-xref"><span>Section 1.5</span></a> (80 stickleback, 4 treatment groups, 600 genes). The same steps appear on the Week 10 slides, so the book and the lecture can be read side by side.</p>
+<p>This section applies the whole chapter to the course dataset described in <a href="01-introduction.html#sec-course-dataset" class="quarto-xref"><span>Section 1.5</span></a> (80 stickleback, 2 genotypes × 2 microbiota treatments, 600 genes): a complete differential-expression analysis with DESeq2, run through SLURM. The same six steps appear on the Week 10 slides, so the book and the lecture can be read side by side, and all three files — <code>environment_deseq2.yml</code>, <code>deseq2_stickle.R</code>, and <code>run_deseq2.sbatch</code> — can be downloaded from the <a href="../../Examples.html#week-10">Examples page</a>.</p>
 </div>
 </div>
-<p>Nothing about an analysis has to change to run on Talapas; what changes is <em>where</em> it runs and <em>who</em> starts it. Put the pipeline from <a href="14-data-wrangling.html" class="quarto-xref"><span>Chapter 14</span></a> in a script, <code>stickle_means.R</code>, that reads the data file and writes <code>results/gene_means.tsv</code>. Then wrap it in a SLURM batch script that asks for modest resources, loads R, and runs it:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1"></a><span class="co">#!/bin/bash</span></span>
-<span id="cb35-2"><a href="#cb35-2"></a><span class="co">#SBATCH --job-name=stickle_means</span></span>
-<span id="cb35-3"><a href="#cb35-3"></a><span class="co">#SBATCH --account=&lt;your_pirg&gt;</span></span>
-<span id="cb35-4"><a href="#cb35-4"></a><span class="co">#SBATCH --partition=compute</span></span>
-<span id="cb35-5"><a href="#cb35-5"></a><span class="co">#SBATCH --time=00:10:00</span></span>
-<span id="cb35-6"><a href="#cb35-6"></a><span class="co">#SBATCH --mem=4G</span></span>
-<span id="cb35-7"><a href="#cb35-7"></a><span class="co">#SBATCH --cpus-per-task=1</span></span>
-<span id="cb35-8"><a href="#cb35-8"></a><span class="co">#SBATCH --output=logs/stickle_%j.out</span></span>
-<span id="cb35-9"><a href="#cb35-9"></a><span class="co">#SBATCH --error=logs/stickle_%j.err</span></span>
-<span id="cb35-10"><a href="#cb35-10"></a></span>
-<span id="cb35-11"><a href="#cb35-11"></a><span class="ex">module</span> load R/4.4.0</span>
-<span id="cb35-12"><a href="#cb35-12"></a><span class="bu">cd</span> ~/projects/comptools</span>
-<span id="cb35-13"><a href="#cb35-13"></a><span class="ex">Rscript</span> stickle_means.R data/Stickle_RNAseq.tsv results/gene_means.tsv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Submit it, watch it in the queue, and read what it wrote:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1"></a><span class="fu">mkdir</span> <span class="at">-p</span> logs results</span>
-<span id="cb36-2"><a href="#cb36-2"></a><span class="ex">sbatch</span> stickle_means.sbatch          <span class="co"># Submitted batch job 1234567</span></span>
-<span id="cb36-3"><a href="#cb36-3"></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span>                      <span class="co"># is it running?</span></span>
-<span id="cb36-4"><a href="#cb36-4"></a><span class="fu">cat</span> logs/stickle_1234567.out         <span class="co"># what did it print?</span></span>
-<span id="cb36-5"><a href="#cb36-5"></a><span class="fu">head</span> results/gene_means.tsv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>A 160 KB file does not need a cluster, of course, and the job will finish in seconds. The point is the pattern: the same <code>Rscript</code> call you ran on your laptop, launched by <code>sbatch</code> instead of by you, with its output in a log file you read afterwards. For the term project, the identical pattern handles files a thousand times larger, and <a href="21-parallel-computing.html" class="quarto-xref"><span>Chapter 21</span></a> shows how to use more than one core when it does.</p>
-</section><section id="sec-hpc-summary" class="level2" data-number="20.19"><h2 data-number="20.19" class="anchored" data-anchor-id="sec-hpc-summary">
+<p>Nothing about an analysis has to change to run on Talapas; what changes is <em>where</em> it runs and <em>who</em> starts it. This example makes that concrete with the most common bulk RNA-seq analysis there is: finding the genes that respond to an experimental treatment.</p>
+<section id="sec-hpc-stickle-question" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-question">The Question, and Why DESeq2</h3>
+<p>The course dataset comes from an experiment: fish from two genetic crosses (<code>Genotype</code> A and B) were reared either with a conventional microbiota or mono-associated with a single bacterial strain (<code>Microbiota</code>), and the expression of 600 genes was measured by RNA-seq. The biological question: <strong>which genes respond to the microbiota treatment?</strong></p>
+<p>That question is called <em>differential expression</em> (DE), and the field-standard tool is <strong>DESeq2</strong> <span class="citation" data-cites="love2014deseq2">(<a href="../references.html#ref-love2014deseq2" role="doc-biblioref">Love et al., 2014</a>)</span>, an R package from the Bioconductor project. It earns its place by handling, correctly and automatically, several statistical problems that a naive per-gene t-test would get wrong:</p>
+<ul>
+<li>
+<strong>Sequencing depth differs between samples.</strong> Each fish’s RNA library was sequenced to a different total depth, so raw counts are not comparable between fish. DESeq2 estimates a <em>size factor</em> per sample — a principled version of the normalization you would otherwise have to invent.</li>
+<li>
+<strong>Counts are noisy integers, not bell curves.</strong> Expression data are overdispersed counts; DESeq2 models them with a <em>negative binomial</em> distribution built for exactly that.</li>
+<li>
+<strong>Per-gene variance estimates are shaky.</strong> With 20 fish per group, each gene’s dispersion estimate is unreliable on its own; DESeq2 <em>shares information across all 600 genes</em> to stabilize (“shrink”) them.</li>
+<li>
+<strong>600 genes means 600 tests.</strong> After fitting a small GLM per gene and running a Wald test on the treatment effect, DESeq2 adjusts the p-values with the Benjamini–Hochberg procedure. You filter on the adjusted value (<code>padj</code>), never on the raw <code>pvalue</code>.</li>
+</ul>
+<p>You could code all of this yourself — the point of Bioconductor is that a thousand experts already did, and the environment file below pins <em>which version</em> of their work you used.</p>
+</section><section id="sec-hpc-stickle-setup" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-setup">Step 1: Put the Project on Talapas</h3>
+<p>The login node is your staging area. Because every compute node sees the same filesystem (<a href="#sec-talapas-storage" class="quarto-xref"><span>Section 20.5</span></a>), files you put here are already where the job will need them; and because the project skeleton mirrors the one on your laptop, every relative path in the scripts keeps working unchanged.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1"></a><span class="fu">ssh</span> yourduckid@login.talapas.uoregon.edu       <span class="co"># land on a login node</span></span>
+<span id="cb35-2"><a href="#cb35-2"></a></span>
+<span id="cb35-3"><a href="#cb35-3"></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/comptools/<span class="dt">{data</span><span class="op">,</span><span class="dt">scripts</span><span class="op">,</span><span class="dt">results</span><span class="op">,</span><span class="dt">logs}</span></span>
+<span id="cb35-4"><a href="#cb35-4"></a></span>
+<span id="cb35-5"><a href="#cb35-5"></a><span class="co"># From your LAPTOP: copy the data up (or use OnDemand's upload button)</span></span>
+<span id="cb35-6"><a href="#cb35-6"></a><span class="fu">scp</span> Stickle_RNAseq.tsv yourduckid@login.talapas.uoregon.edu:~/comptools/data/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The scripts and the environment file should arrive the honest way: <code>git clone</code> the project repository you have been building since <a href="19-git-github.html" class="quarto-xref"><span>Chapter 19</span></a>. Code travels through Git; data travels through <code>scp</code> or OnDemand.</p>
+</section><section id="sec-hpc-stickle-env" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-env">Step 2: Rebuild the Environment from Its Record</h3>
+<p>DESeq2 pulls in roughly 150 dependencies, many of them compiled. <code><a href="https://rdrr.io/r/utils/install.packages.html">install.packages()</a></code> would have you compiling for a long afternoon; the bioconda channel (<a href="#sec-conda-in-depth" class="quarto-xref"><span>Section 20.11.4</span></a>) ships everything pre-built, resolved, and <em>recorded</em>. The record file, committed next to the code:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb36-1"><a href="#cb36-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> deseq2</span></span>
+<span id="cb36-2"><a href="#cb36-2"></a><span class="fu">channels</span><span class="kw">:</span></span>
+<span id="cb36-3"><a href="#cb36-3"></a><span class="at">  </span><span class="kw">-</span><span class="at"> bioconda</span></span>
+<span id="cb36-4"><a href="#cb36-4"></a><span class="at">  </span><span class="kw">-</span><span class="at"> conda-forge</span></span>
+<span id="cb36-5"><a href="#cb36-5"></a><span class="fu">dependencies</span><span class="kw">:</span></span>
+<span id="cb36-6"><a href="#cb36-6"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-base=4.4</span></span>
+<span id="cb36-7"><a href="#cb36-7"></a><span class="at">  </span><span class="kw">-</span><span class="at"> bioconductor-deseq2</span></span>
+<span id="cb36-8"><a href="#cb36-8"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-readr</span></span>
+<span id="cb36-9"><a href="#cb36-9"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-dplyr</span></span>
+<span id="cb36-10"><a href="#cb36-10"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-tibble</span></span>
+<span id="cb36-11"><a href="#cb36-11"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-ggplot2</span></span>
+<span id="cb36-12"><a href="#cb36-12"></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-svglite</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Build it once on the cluster, then smoke-test it:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1"></a><span class="ex">module</span> load miniconda3/20240410               <span class="co"># conda itself, from the module system</span></span>
+<span id="cb37-2"><a href="#cb37-2"></a><span class="ex">conda</span> env create <span class="at">-f</span> environment_deseq2.yml    <span class="co"># once; takes a few minutes</span></span>
+<span id="cb37-3"><a href="#cb37-3"></a><span class="ex">conda</span> activate deseq2</span>
+<span id="cb37-4"><a href="#cb37-4"></a><span class="ex">R</span> <span class="at">-q</span> <span class="at">-e</span> <span class="st">'library(DESeq2)'</span>                     <span class="co"># does it load? then we're in business</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Ten lines of text rebuild the exact toolchain anywhere — your laptop, Talapas, a collaborator’s cluster, or your own machine next year when the paper comes back from review. That file <em>is</em> the software section of your methods.</p>
+</section><section id="sec-hpc-stickle-script" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-script">Step 3: The Analysis Script</h3>
+<p><code>scripts/deseq2_stickle.R</code> is an ordinary R script — the kind you have written since <a href="11-r-programming.html" class="quarto-xref"><span>Chapter 11</span></a> — that takes its input and output locations as command-line arguments, so nothing is hard-coded. Its first half gets the counts into the shape DESeq2 expects:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb38-1"><a href="#cb38-1"></a><span class="fu">library</span>(readr); <span class="fu">library</span>(dplyr); <span class="fu">library</span>(tibble)</span>
+<span id="cb38-2"><a href="#cb38-2"></a><span class="fu">library</span>(ggplot2); <span class="fu">library</span>(DESeq2)</span>
+<span id="cb38-3"><a href="#cb38-3"></a></span>
+<span id="cb38-4"><a href="#cb38-4"></a>args <span class="ot">&lt;-</span> <span class="fu">commandArgs</span>(<span class="at">trailingOnly =</span> <span class="cn">TRUE</span>)   <span class="co"># c("data/Stickle_RNAseq.tsv", "results")</span></span>
+<span id="cb38-5"><a href="#cb38-5"></a>raw  <span class="ot">&lt;-</span> <span class="fu">read_tsv</span>(args[<span class="dv">1</span>], <span class="at">show_col_types =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb38-6"><a href="#cb38-6"></a></span>
+<span id="cb38-7"><a href="#cb38-7"></a><span class="co"># DESeq2 wants a matrix of genes (rows) x samples (columns); our table is</span></span>
+<span id="cb38-8"><a href="#cb38-8"></a><span class="co"># tidy (fish in rows), so select the count columns and transpose</span></span>
+<span id="cb38-9"><a href="#cb38-9"></a>counts <span class="ot">&lt;-</span> raw <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(<span class="st">"Gene"</span>)) <span class="sc">|&gt;</span> <span class="fu">as.matrix</span>() <span class="sc">|&gt;</span> <span class="fu">t</span>()</span>
+<span id="cb38-10"><a href="#cb38-10"></a><span class="fu">colnames</span>(counts) <span class="ot">&lt;-</span> raw<span class="sc">$</span>Individual</span>
+<span id="cb38-11"><a href="#cb38-11"></a></span>
+<span id="cb38-12"><a href="#cb38-12"></a><span class="co"># One row of metadata per fish, in the SAME order as the count columns</span></span>
+<span id="cb38-13"><a href="#cb38-13"></a>coldata <span class="ot">&lt;-</span> raw <span class="sc">|&gt;</span></span>
+<span id="cb38-14"><a href="#cb38-14"></a>  <span class="fu">select</span>(Individual, Genotype, Microbiota) <span class="sc">|&gt;</span></span>
+<span id="cb38-15"><a href="#cb38-15"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(Genotype, Microbiota), as.factor)) <span class="sc">|&gt;</span></span>
+<span id="cb38-16"><a href="#cb38-16"></a>  <span class="fu">column_to_rownames</span>(<span class="st">"Individual"</span>)</span>
+<span id="cb38-17"><a href="#cb38-17"></a></span>
+<span id="cb38-18"><a href="#cb38-18"></a><span class="fu">stopifnot</span>(<span class="fu">identical</span>(<span class="fu">colnames</span>(counts), <span class="fu">rownames</span>(coldata)))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The second half is the analysis. The design formula is where the science lives: <code>~ Genotype + Microbiota</code> asks “what does the microbiota do, <em>after accounting for</em> genotype?” Change the formula and you change the question.</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb39-1"><a href="#cb39-1"></a>dds <span class="ot">&lt;-</span> <span class="fu">DESeqDataSetFromMatrix</span>(<span class="at">countData =</span> counts,</span>
+<span id="cb39-2"><a href="#cb39-2"></a>                              <span class="at">colData   =</span> coldata,</span>
+<span id="cb39-3"><a href="#cb39-3"></a>                              <span class="at">design    =</span> <span class="sc">~</span> Genotype <span class="sc">+</span> Microbiota)</span>
+<span id="cb39-4"><a href="#cb39-4"></a></span>
+<span id="cb39-5"><a href="#cb39-5"></a>dds <span class="ot">&lt;-</span> <span class="fu">DESeq</span>(dds)    <span class="co"># size factors + dispersions + GLM fits + Wald tests</span></span>
+<span id="cb39-6"><a href="#cb39-6"></a></span>
+<span id="cb39-7"><a href="#cb39-7"></a>res <span class="ot">&lt;-</span> <span class="fu">results</span>(dds, <span class="at">contrast =</span> <span class="fu">c</span>(<span class="st">"Microbiota"</span>, <span class="st">"mono"</span>, <span class="st">"conventional"</span>))</span>
+<span id="cb39-8"><a href="#cb39-8"></a></span>
+<span id="cb39-9"><a href="#cb39-9"></a>res_tbl <span class="ot">&lt;-</span> <span class="fu">as_tibble</span>(res, <span class="at">rownames =</span> <span class="st">"gene"</span>) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(padj)</span>
+<span id="cb39-10"><a href="#cb39-10"></a><span class="fu">write_tsv</span>(res_tbl, <span class="fu">file.path</span>(args[<span class="dv">2</span>], <span class="st">"deseq2_microbiota_results.tsv"</span>))</span>
+<span id="cb39-11"><a href="#cb39-11"></a><span class="fu">cat</span>(<span class="st">"Genes at padj &lt; 0.05:"</span>, <span class="fu">sum</span>(res_tbl<span class="sc">$</span>padj <span class="sc">&lt;</span> <span class="fl">0.05</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Two habits here matter for batch work. The script <strong>writes files rather than printing results</strong>, because a batch job has no screen: tables and figures go to <code>results/</code>, and the <code><a href="https://rdrr.io/r/base/cat.html">cat()</a></code> lines go to the job’s log, where they become your progress narration. And it ends by saving an MA plot (effect size against mean expression) as an SVG — the full script in the downloadable version adds that figure with <code>ggsave()</code>.</p>
+</section><section id="sec-hpc-stickle-sbatch" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-sbatch">Step 4: The SLURM Wrapper</h3>
+<p><code>scripts/run_deseq2.sbatch</code> wraps the R script in the resource request and software setup the scheduler needs (<a href="#sec-slurm-scripts" class="quarto-xref"><span>Section 20.7</span></a>). Every line has a reason:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1"></a><span class="co">#!/bin/bash</span></span>
+<span id="cb40-2"><a href="#cb40-2"></a><span class="co">#SBATCH --job-name=deseq2_stickle   # what you'll see in squeue</span></span>
+<span id="cb40-3"><a href="#cb40-3"></a><span class="co">#SBATCH --account=bioe610           # the class PIRG - who to bill</span></span>
+<span id="cb40-4"><a href="#cb40-4"></a><span class="co">#SBATCH --partition=compute         # the default CPU queue is plenty</span></span>
+<span id="cb40-5"><a href="#cb40-5"></a><span class="co">#SBATCH --time=00:30:00             # it needs ~2 min; modest asks start sooner</span></span>
+<span id="cb40-6"><a href="#cb40-6"></a><span class="co">#SBATCH --cpus-per-task=1           # 600 genes on one core: fine</span></span>
+<span id="cb40-7"><a href="#cb40-7"></a><span class="co">#SBATCH --mem=8G                    # small data, small ask</span></span>
+<span id="cb40-8"><a href="#cb40-8"></a><span class="co">#SBATCH --output=logs/deseq2_%j.out # everything the script prints</span></span>
+<span id="cb40-9"><a href="#cb40-9"></a><span class="co">#SBATCH --error=logs/deseq2_%j.err  # everything that goes wrong</span></span>
+<span id="cb40-10"><a href="#cb40-10"></a></span>
+<span id="cb40-11"><a href="#cb40-11"></a><span class="bu">set</span> <span class="at">-euo</span> pipefail                   <span class="co"># die at the FIRST error, loudly</span></span>
+<span id="cb40-12"><a href="#cb40-12"></a></span>
+<span id="cb40-13"><a href="#cb40-13"></a><span class="ex">module</span> load miniconda3/20240410     <span class="co"># a batch job starts with a clean shell,</span></span>
+<span id="cb40-14"><a href="#cb40-14"></a><span class="ex">conda</span> activate deseq2               <span class="co"># so BOTH lines go inside the script</span></span>
+<span id="cb40-15"><a href="#cb40-15"></a></span>
+<span id="cb40-16"><a href="#cb40-16"></a><span class="bu">cd</span> ~/comptools</span>
+<span id="cb40-17"><a href="#cb40-17"></a><span class="ex">Rscript</span> scripts/deseq2_stickle.R data/Stickle_RNAseq.tsv results</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The last line is the only “science” in the file — identical to what you would type on your laptop. Everything above it is logistics: an honest resource request (which schedules sooner, <a href="#sec-right-sizing" class="quarto-xref"><span>Section 20.9</span></a>), a fail-fast setting, and the environment built in Step 2, activated <em>inside</em> the script because every batch job starts with a clean shell.</p>
+</section><section id="sec-hpc-stickle-run" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-run">Step 5: Submit, Monitor, Read the Log</h3>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1"></a><span class="bu">cd</span> ~/comptools</span>
+<span id="cb41-2"><a href="#cb41-2"></a><span class="ex">sbatch</span> scripts/run_deseq2.sbatch     <span class="co"># Submitted batch job 31415926</span></span>
+<span id="cb41-3"><a href="#cb41-3"></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span>                      <span class="co"># PD (waiting) → R (running) → gone</span></span>
+<span id="cb41-4"><a href="#cb41-4"></a><span class="fu">cat</span> logs/deseq2_31415926.out         <span class="co"># the script's own narration</span></span>
+<span id="cb41-5"><a href="#cb41-5"></a><span class="ex">seff</span> 31415926                        <span class="co"># what did it ACTUALLY use?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>sbatch</code> returns immediately — you hand the job to the scheduler and may log off; the cluster owes you a log file. The log is your terminal, time-shifted: the <code><a href="https://rdrr.io/r/base/cat.html">cat()</a></code> lines from the R script land in <code>logs/deseq2_*.out</code>, and anything that went wrong lands in <code>logs/deseq2_*.err</code>. When it finishes, <code>seff</code> closes the right-sizing loop (<a href="#sec-check-resource-usage" class="quarto-xref"><span>Section 20.8.6</span></a>): if the job used 1.2 GB, request 2G next time, not 8G.</p>
+</section><section id="sec-hpc-stickle-results" class="level3"><h3 class="anchored" data-anchor-id="sec-hpc-stickle-results">Step 6: Interpret — and Reproduce</h3>
+<p>The results table has one row per gene, sorted by adjusted p-value:</p>
+<pre><code>gene     baseMean  log2FoldChange  lfcSE  stat   pvalue    padj
+Gene593  289.1     9.33            0.40   23.3   1.4e-119  8.4e-117
+Gene184  42.7      5.84            0.33   17.9   2.0e-71   6.1e-69
+Gene369  527.3     -2.19           0.13   -17.4  1.1e-67   2.2e-65</code></pre>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>baseMean</code></td>
+<td>average normalized expression across all 80 fish</td>
+</tr>
+<tr class="even">
+<td><code>log2FoldChange</code></td>
+<td>effect size: log<sub>2</sub>(mono / conventional) — positive = up in mono-associated fish</td>
+</tr>
+<tr class="odd">
+<td>
+<code>lfcSE</code>, <code>stat</code>
+</td>
+<td>the estimate’s standard error, and the Wald statistic</td>
+</tr>
+<tr class="even">
+<td>
+<code>pvalue</code>, <code>padj</code>
+</td>
+<td>raw and BH-adjusted p-value — <strong>filter on <code>padj</code></strong>
+</td>
+</tr>
+</tbody>
+</table>
+<p>In this run, <strong>435 of the 600 genes</strong> are significant at <code>padj</code> &lt; 0.05 — the microbiota reshapes a large share of this transcriptome — and the top gene is about 600-fold higher (<span class="math inline">\(2^{9.3}\)</span>) in mono-associated fish. <a href="#fig-deseq2-ma" class="quarto-xref">Figure&nbsp;<span>20.8</span></a> shows the standard one-glance summary of such an analysis.</p>
+<div id="fig-deseq2-ma" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure"><div aria-describedby="fig-deseq2-ma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="../images/Chap20_deseq2_MA.svg" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:85.0%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-deseq2-ma-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;20.8: MA plot from the Talapas DESeq2 run: each point is one gene, plotted by mean normalized expression (x, log scale) and microbiota effect size (y, log<sub>2</sub> fold change); genes significant at <code>padj</code> &lt; 0.05 are colored. The script writes this file to <code>results/deseq2_MA_plot.svg</code>.
+</figcaption></figure>
+</div>
+<p>Pull the table and the figure back with <code>scp</code> (in reverse) or OnDemand’s download button, and they drop straight into a Quarto report (<a href="16-quarto-documents.html" class="quarto-xref"><span>Chapter 16</span></a>). Step back and look at what happened: shell + environments + Git + R + SLURM produced a result in which <strong>every step is a committed text file</strong> — anyone, including future you, can rerun it from scratch. For a term project the identical pattern handles data thousands of times larger; when one sample becomes many files, <a href="#sec-hpc-job-arrays" class="quarto-xref"><span>Section 20.14.3</span></a> runs this same script once per sample, and <a href="21-parallel-computing.html" class="quarto-xref"><span>Chapter 21</span></a> uses more than one core inside each run.</p>
+</section></section><section id="sec-hpc-summary" class="level2" data-number="20.19"><h2 data-number="20.19" class="anchored" data-anchor-id="sec-hpc-summary">
 <span class="header-section-number">20.19</span> Summary</h2>
 <p>High-performance computing extends your analytical capabilities beyond personal computers:</p>
 <ul>
@@ -2259,6 +2427,7 @@ Table&nbsp;20.10: The environment-tool ecosystem at a glance
 <li>
 <code>/scratch</code> is fast but purged after 90 days; nothing on Talapas is backed up</li>
 <li>Pipelines on the cluster stage data, checkpoint every step, log everything, test on a subset, and scale out with job arrays or a workflow manager</li>
+<li>The running example puts the whole chapter together: a DESeq2 differential-expression analysis of the course dataset, rebuilt from a recorded conda environment and run through <code>sbatch</code> (<a href="#sec-hpc-stickle" class="quarto-xref"><span>Section 20.18</span></a>)</li>
 <li>Responsible use ensures fair access for everyone</li>
 </ul>
 <p>Start simple—submit small test jobs, verify they work, then scale up. The HPC learning curve is real, but the capability it provides is essential for modern computational research.</p>
@@ -2373,6 +2542,9 @@ Kurtzer, G. M., Sochat, V., &amp; Bauer, M. W. (2017). <a href="https://doi.org/
 </div>
 <div id="ref-li2009samtools" class="csl-entry" role="listitem">
 Li, H., Handsaker, B., Wysoker, A., Fennell, T., Ruan, J., Homer, N., Marth, G., Abecasis, G., Durbin, R., &amp; 1000 Genome Project Data Processing Subgroup (2009). <a href="https://doi.org/10.1093/bioinformatics/btp352">The sequence alignment/map format and <span>SAMtools</span></a>.
+</div>
+<div id="ref-love2014deseq2" class="csl-entry" role="listitem">
+Love, M. I., Huber, W., &amp; Anders, S. (2014). <a href="https://doi.org/10.1186/s13059-014-0550-8">Moderated estimation of fold change and dispersion for <span>RNA</span>-seq data with <span>DESeq2</span></a>.
 </div>
 <div id="ref-merkel2014docker" class="csl-entry" role="listitem">
 Merkel, D. (2014). Docker: Lightweight linux containers for consistent development and deployment.

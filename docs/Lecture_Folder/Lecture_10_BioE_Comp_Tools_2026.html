@@ -215,7 +215,7 @@ Bill Cresko
 <h2>Book reading for this lecture</h2>
 <p>The course book goes deeper on everything in this lecture. Read before or after class:</p>
 <ul>
-<li><a href="../book/chapters/20-hpc-talapas.html">Ch. 20: High-Performance Computing with Talapas</a></li>
+<li><a href="../book/chapters/20-hpc-talapas.html">Ch. 20: High-Performance Computing with Talapas</a> - including the <a href="../book/chapters/20-hpc-talapas.html#sec-hpc-stickle">DESeq2 worked example</a> from the end of class</li>
 <li><a href="../book/chapters/21-parallel-computing.html">Ch. 21: Parallel Computing in R</a></li>
 <li><em>Reference:</em> <a href="../book/chapters/appendix-I-slurm.html">App. I: SLURM Command Reference</a></li>
 </ul>
@@ -225,9 +225,10 @@ Bill Cresko
 <ul>
 <li>Basics of working with Talapas</li>
 <li>The SLURM job scheduler</li>
-<li>Software on the cluster: modules, with the conda environments you built in L09 on top</li>
+<li>Software on the cluster: modules, with the conda environments you built in the last hour (L09) on top</li>
 <li>Monitoring your jobs</li>
 <li>Running R (<code>Rscript</code>) and Python (<code>python3</code>) scripts as batch jobs</li>
+<li><strong>The finale</strong>: a complete differential-expression analysis of the stickleback RNA-seq data with <strong>DESeq2</strong>, run through SLURM - every tool from this course in one pipeline</li>
 </ul>
 </section>
 <section>
@@ -277,141 +278,56 @@ Bill Cresko
 </ul></li>
 </ul>
 </section>
-<section id="node-types-on-talapas" class="slide level2">
-<h2>Node Types on Talapas</h2>
-<table class="caption-top">
-<colgroup>
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-<col style="width: 20%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Node type (general use)</th>
-<th>How many</th>
-<th>Cores per node</th>
-<th>Memory per node</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Standard CPU (AMD Milan)</td>
-<td>43</td>
-<td>128</td>
-<td>512 GB</td>
-<td>General computation</td>
-</tr>
-<tr class="even">
-<td>GPU</td>
-<td>24</td>
-<td>48</td>
-<td>256 - 512 GB</td>
-<td>Machine learning, CUDA (52 NVIDIA A100 GPUs in total)</td>
-</tr>
-<tr class="odd">
-<td>Large memory</td>
-<td>a few</td>
-<td>varies</td>
-<td>up to 4 TB</td>
-<td>Memory-hungry jobs (e.g.&nbsp;genome assembly)</td>
-</tr>
-<tr class="even">
-<td>Interactive</td>
-<td>19</td>
-<td>varies</td>
-<td>varies</td>
-<td>Testing, development, Open OnDemand sessions</td>
-</tr>
-</tbody>
-</table>
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Note</strong></p>
-</div>
-<div class="callout-content">
-<p>Researchers can also buy <strong>condo</strong> nodes that their group gets priority on - about 166 more CPU nodes plus V100, A100, and H100 GPUs. Numbers from <a href="https://racs.uoregon.edu/services">RACS</a>; check the <a href="https://uoracs.github.io/talapas2-knowledge-base/">Knowledge Base</a> for the current list.</p>
-</div>
-</div>
-</div>
-</section>
-<section id="partitions-queues" class="slide level2">
-<h2>Partitions (Queues)</h2>
+<section id="the-hardware-menu---nodes-and-their-queues" class="slide level2">
+<h2>The hardware menu - nodes and their queues</h2>
 <table class="caption-top">
 <colgroup>
 <col style="width: 25%">
-<col style="width: 16%">
-<col style="width: 58%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
 </colgroup>
 <thead>
 <tr class="header">
-<th>Partition</th>
+<th>You need</th>
+<th>The nodes</th>
+<th>Partition (queue)</th>
 <th>Time limit</th>
-<th>Use it for</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>compute</code></td>
-<td>1 day</td>
-<td>General CPU jobs (the default choice)</td>
+<td>Ordinary CPUs</td>
+<td>43 nodes, 128 cores + 512 GB each</td>
+<td><code>compute</code> / <code>computelong</code></td>
+<td>1 day / 14 days</td>
 </tr>
 <tr class="even">
-<td><code>computelong</code></td>
-<td>14 days</td>
-<td>Long CPU jobs</td>
+<td>A GPU</td>
+<td>24 GPU nodes (52 NVIDIA A100s)</td>
+<td><code>gpu</code> / <code>gpulong</code></td>
+<td>1 day / 14 days</td>
 </tr>
 <tr class="odd">
-<td><code>gpu</code></td>
-<td>1 day</td>
-<td>Jobs that need a GPU</td>
+<td>Lots of memory</td>
+<td>“fat” nodes, up to 4 TB</td>
+<td><code>memory</code> / <code>memorylong</code></td>
+<td>1 day / 14 days</td>
 </tr>
 <tr class="even">
-<td><code>gpulong</code></td>
-<td>14 days</td>
-<td>Long GPU jobs</td>
-</tr>
-<tr class="odd">
-<td><code>interactive</code></td>
-<td>12 hours</td>
-<td>Shorter interactive CPU sessions</td>
-</tr>
-<tr class="even">
-<td><code>interactivegpu</code></td>
-<td>8 hours</td>
-<td>Shorter interactive GPU sessions</td>
-</tr>
-<tr class="odd">
-<td><code>memory</code></td>
-<td>1 day</td>
-<td>Jobs needing lots of memory (up to 4 TB)</td>
-</tr>
-<tr class="even">
-<td><code>memorylong</code></td>
-<td>14 days</td>
-<td>Long, memory-hungry jobs</td>
+<td>A live session</td>
+<td>19 interactive nodes</td>
+<td><code>interactive</code> / <code>interactivegpu</code></td>
+<td>12 h / 8 h</td>
 </tr>
 </tbody>
 </table>
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Tip</strong></p>
-</div>
-<div class="callout-content">
-<p>Run <code>sinfo</code> on Talapas to see every partition, including your lab’s condo partitions.</p>
-</div>
-</div>
-</div>
+<ul>
+<li class="fragment"><code>compute</code> is the default choice - everything we do today fits there</li>
+<li class="fragment">GPU work adds two directives (<code>--partition=gpu --gres=gpu:1</code>) plus a CUDA module - full recipe in <a href="../book/chapters/20-hpc-talapas.html#sec-gpu-jobs">Ch. 20</a> when you need it</li>
+<li class="fragment">Labs can buy <strong>condo</strong> nodes they get priority on (~166 more CPU nodes plus V100/A100/H100 GPUs); <code>sinfo</code> on Talapas lists every partition, including your lab’s</li>
+<li class="fragment">Numbers from <a href="https://racs.uoregon.edu/services">RACS</a>; the <a href="https://uoracs.github.io/talapas2-knowledge-base/">Knowledge Base</a> has the current list</li>
+</ul>
 </section>
 <section id="getting-access-to-talapas" class="slide level2">
 <h2>Getting Access to Talapas</h2>
@@ -450,28 +366,6 @@ Bill Cresko
 <li>Running GUI applications</li>
 </ul>
 </section>
-<section id="ssh-keys---log-in-without-a-password" class="slide level2">
-<h2>SSH keys - log in without a password</h2>
-<ul>
-<li class="fragment">An <strong>SSH key</strong> is a matched pair of files - a <strong>public</strong> key (the lock, safe to share) and a <strong>private</strong> key (the key, never share it)</li>
-<li class="fragment">You give the public key to a server once; after that it recognizes your computer - no password typing</li>
-<li class="fragment">You’ll use SSH keys to connect to <strong>Talapas</strong> (today) and <strong>GitHub</strong> (Lecture 10)</li>
-<li class="fragment">Create one now with a single command: <code>ssh-keygen -t ed25519</code> (accept the defaults; a passphrase is optional but wise)</li>
-</ul>
-<div class="callout callout-note callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Note</strong></p>
-</div>
-<div class="callout-content">
-<p>Your public key is <code>~/.ssh/id_ed25519.pub</code>; <code>ssh-copy-id you@login.talapas.uoregon.edu</code> puts it on Talapas so that later logins skip the password (Duo still applies).</p>
-</div>
-</div>
-</div>
-</section>
 <section id="logging-into-talapas---command-line" class="slide level2">
 <h2>Logging Into Talapas - command line</h2>
 <h3 id="from-a-terminal-macos-ubuntuwsl-vs-code-positron">From a terminal (macOS, Ubuntu/WSL, VS Code, Positron):</h3>
@@ -500,6 +394,19 @@ Bill Cresko
 </div>
 <div class="callout-content">
 <p>The Knowledge Base says the UO VPN is <strong>recommended, not required</strong>. Off campus without the VPN: SSH to the load balancer <code>login.talapas.uoregon.edu</code> and answer the Duo two-step prompts.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-tip callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Tip</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>Skip the password</strong>: the same ed25519 SSH key you made for GitHub in Week 8 works here - <code>ssh-copy-id yourduckid@login.talapas.uoregon.edu</code> puts it on Talapas once, and later logins go straight to Duo.</p>
 </div>
 </div>
 </div>
@@ -571,7 +478,7 @@ Bill Cresko
 </ul>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a></a><span class="co"># Check your storage usage</span></span>
 <span id="cb2-2"><a></a><span class="fu">df</span> <span class="at">-h</span> ~</span>
-<span id="cb2-3"><a></a><span class="fu">du</span> <span class="at">-sh</span> /projects/myPIRG/myusername</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-3"><a></a><span class="fu">du</span> <span class="at">-sh</span> /projects/bioe610/yourduckid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="what-is-slurm" class="slide level2">
 <h2>What is SLURM?</h2>
@@ -624,7 +531,7 @@ Bill Cresko
 <h3 id="for-testing-and-development">For testing and development:</h3>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a></a><span class="co"># Start an interactive session</span></span>
 <span id="cb4-2"><a></a></span>
-<span id="cb4-3"><a></a><span class="ex">srun</span> <span class="at">--pty</span> <span class="at">--partition</span><span class="op">=</span>interactive <span class="at">--account</span><span class="op">=</span>myPIRG <span class="dt">\</span></span>
+<span id="cb4-3"><a></a><span class="ex">srun</span> <span class="at">--pty</span> <span class="at">--partition</span><span class="op">=</span>interactive <span class="at">--account</span><span class="op">=</span>bioe610 <span class="dt">\</span></span>
 <span id="cb4-4"><a></a>     <span class="at">--time</span><span class="op">=</span>2:00:00 <span class="at">--cpus-per-task</span><span class="op">=</span>4 <span class="at">--mem</span><span class="op">=</span>8G /bin/bash</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><br>
 <br>
@@ -640,15 +547,11 @@ Bill Cresko
 </section>
 <section id="writing-a-slurm-batch-script" class="slide level2">
 <h2>Writing a SLURM Batch Script</h2>
-<p>A batch script is a <strong>shell script</strong> with <code>#SBATCH</code> directives on top. The last lines are the same commands you would type on your laptop - <code>Rscript</code> or <code>python3</code>.</p>
-<div class="panel-tabset">
-<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1">R</a></li><li><a href="#tabset-1-2">Python</a></li><li><a href="#tabset-1-3">R + Python in one job</a></li></ul>
-<div class="tab-content">
-<div id="tabset-1-1">
+<p>A batch script is a <strong>shell script</strong> with <code>#SBATCH</code> directives on top. The last line is the same command you would type on your laptop.</p>
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a></a><span class="co">#!/bin/bash</span></span>
 <span id="cb5-2"><a></a><span class="co">#SBATCH --job-name=my_analysis      # Job name</span></span>
 <span id="cb5-3"><a></a><span class="co">#SBATCH --partition=compute         # Partition (queue)</span></span>
-<span id="cb5-4"><a></a><span class="co">#SBATCH --account=myPIRG            # Your PIRG name</span></span>
+<span id="cb5-4"><a></a><span class="co">#SBATCH --account=bioe610           # Your PIRG (ours: the class PIRG)</span></span>
 <span id="cb5-5"><a></a><span class="co">#SBATCH --output=output_%j.log      # Standard output (%j = job ID)</span></span>
 <span id="cb5-6"><a></a><span class="co">#SBATCH --error=error_%j.log        # Standard error</span></span>
 <span id="cb5-7"><a></a><span class="co">#SBATCH --time=04:00:00             # Time limit (HH:MM:SS)</span></span>
@@ -664,140 +567,11 @@ Bill Cresko
 <span id="cb5-17"><a></a><span class="co"># Run your program</span></span>
 <span id="cb5-18"><a></a></span>
 <span id="cb5-19"><a></a><span class="ex">Rscript</span> my_analysis.R</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div id="tabset-1-2">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a></a><span class="co">#!/bin/bash</span></span>
-<span id="cb6-2"><a></a><span class="co">#SBATCH --job-name=my_analysis_py   # Job name</span></span>
-<span id="cb6-3"><a></a><span class="co">#SBATCH --partition=compute         # Partition (queue)</span></span>
-<span id="cb6-4"><a></a><span class="co">#SBATCH --account=myPIRG            # Your PIRG name</span></span>
-<span id="cb6-5"><a></a><span class="co">#SBATCH --output=output_%j.log      # Standard output (%j = job ID)</span></span>
-<span id="cb6-6"><a></a><span class="co">#SBATCH --error=error_%j.log        # Standard error</span></span>
-<span id="cb6-7"><a></a><span class="co">#SBATCH --time=04:00:00             # Time limit (HH:MM:SS)</span></span>
-<span id="cb6-8"><a></a><span class="co">#SBATCH --nodes=1                   # Number of nodes</span></span>
-<span id="cb6-9"><a></a><span class="co">#SBATCH --ntasks-per-node=1         # Tasks per node</span></span>
-<span id="cb6-10"><a></a><span class="co">#SBATCH --cpus-per-task=4           # CPUs per task</span></span>
-<span id="cb6-11"><a></a><span class="co">#SBATCH --mem=16G                   # Memory per node</span></span>
-<span id="cb6-12"><a></a></span>
-<span id="cb6-13"><a></a><span class="co"># Load required modules</span></span>
-<span id="cb6-14"><a></a></span>
-<span id="cb6-15"><a></a><span class="ex">module</span> load python3/3.11.4          <span class="co"># or: module load miniconda3/20240410</span></span>
-<span id="cb6-16"><a></a>                                    <span class="co">#     conda activate my_env   (your L09 environment)</span></span>
-<span id="cb6-17"><a></a></span>
-<span id="cb6-18"><a></a><span class="co"># Run your program</span></span>
-<span id="cb6-19"><a></a></span>
-<span id="cb6-20"><a></a><span class="ex">python3</span> my_analysis.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-<div id="tabset-1-3">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a></a><span class="co">#!/bin/bash</span></span>
-<span id="cb7-2"><a></a><span class="co">#SBATCH --job-name=fasta_pipeline</span></span>
-<span id="cb7-3"><a></a><span class="co">#SBATCH --partition=compute</span></span>
-<span id="cb7-4"><a></a><span class="co">#SBATCH --account=myPIRG</span></span>
-<span id="cb7-5"><a></a><span class="co">#SBATCH --output=output_%j.log</span></span>
-<span id="cb7-6"><a></a><span class="co">#SBATCH --error=error_%j.log</span></span>
-<span id="cb7-7"><a></a><span class="co">#SBATCH --time=01:00:00</span></span>
-<span id="cb7-8"><a></a><span class="co">#SBATCH --cpus-per-task=2</span></span>
-<span id="cb7-9"><a></a><span class="co">#SBATCH --mem=8G</span></span>
-<span id="cb7-10"><a></a></span>
-<span id="cb7-11"><a></a><span class="bu">set</span> <span class="at">-e</span>                              <span class="co"># stop the job if any step fails</span></span>
-<span id="cb7-12"><a></a></span>
-<span id="cb7-13"><a></a><span class="ex">module</span> load python3/3.11.4</span>
-<span id="cb7-14"><a></a><span class="ex">module</span> load R/4.3.3</span>
-<span id="cb7-15"><a></a></span>
-<span id="cb7-16"><a></a><span class="co"># Step 1 (Python): summarise every FASTA file into one table</span></span>
-<span id="cb7-17"><a></a><span class="ex">python3</span> fasta_stats.py data/<span class="pp">*</span>.fasta <span class="op">&gt;</span> results/fasta_stats.tsv</span>
-<span id="cb7-18"><a></a></span>
-<span id="cb7-19"><a></a><span class="co"># Step 2 (R): read that table, make the figure</span></span>
-<span id="cb7-20"><a></a><span class="ex">Rscript</span> plot_stats.R results/fasta_stats.tsv results/fasta_stats.png</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-</section>
-<section id="running-example-the-stickleback-summary-as-a-batch-job" class="slide level2">
-<h2>Running example: the stickleback summary as a batch job</h2>
-<p>Put the Week 6 code in a script, <code>stickle_means.R</code>, that writes <code>results/gene_means.tsv</code>, then wrap it in a Slurm script:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a></a><span class="co">#!/bin/bash</span></span>
-<span id="cb8-2"><a></a><span class="co">#SBATCH --job-name=stickle_means</span></span>
-<span id="cb8-3"><a></a><span class="co">#SBATCH --account=&lt;your_pirg&gt;</span></span>
-<span id="cb8-4"><a></a><span class="co">#SBATCH --partition=compute</span></span>
-<span id="cb8-5"><a></a><span class="co">#SBATCH --time=00:10:00</span></span>
-<span id="cb8-6"><a></a><span class="co">#SBATCH --mem=4G</span></span>
-<span id="cb8-7"><a></a><span class="co">#SBATCH --cpus-per-task=1</span></span>
-<span id="cb8-8"><a></a><span class="co">#SBATCH --output=logs/stickle_%j.out</span></span>
-<span id="cb8-9"><a></a><span class="co">#SBATCH --error=logs/stickle_%j.err</span></span>
-<span id="cb8-10"><a></a></span>
-<span id="cb8-11"><a></a><span class="ex">module</span> load R/4.4.0</span>
-<span id="cb8-12"><a></a><span class="bu">cd</span> ~/projects/comptools</span>
-<span id="cb8-13"><a></a><span class="ex">Rscript</span> stickle_means.R data/Stickle_RNAseq.tsv results/gene_means.tsv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a></a><span class="fu">mkdir</span> <span class="at">-p</span> logs results</span>
-<span id="cb9-2"><a></a><span class="ex">sbatch</span> stickle_means.sbatch          <span class="co"># Submitted batch job 1234567</span></span>
-<span id="cb9-3"><a></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span>                      <span class="co"># is it running?</span></span>
-<span id="cb9-4"><a></a><span class="fu">cat</span> logs/stickle_1234567.out         <span class="co"># what did it print?</span></span>
-<span id="cb9-5"><a></a><span class="fu">head</span> results/gene_means.tsv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Tip</strong></p>
-</div>
-<div class="callout-content">
-<p>Nothing about the R script changed between your laptop and Talapas - only <em>where</em> it runs and <em>who</em> launches it (<code>sbatch</code> instead of you). For the term project, this same pattern scales to files thousands of times larger.</p>
-</div>
-</div>
-</div>
-</section>
-<section id="what-the-job-actually-runs" class="slide level2">
-<h2>What the job actually runs</h2>
-<p>The scripts are ordinary R and Python programs - the same ones you test on your laptop first. Arguments come from the command line so nothing is hard-coded.</p>
-<div class="panel-tabset">
-<ul id="tabset-2" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-2-1">R (<code>plot_stats.R</code>)</a></li><li><a href="#tabset-2-2">Python (<code>fasta_stats.py</code>)</a></li></ul>
-<div class="tab-content">
-<div id="tabset-2-1">
-<div class="cell">
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a></a><span class="co">#!/usr/bin/env Rscript</span></span>
-<span id="cb10-2"><a></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb10-3"><a></a></span>
-<span id="cb10-4"><a></a>args <span class="ot">&lt;-</span> <span class="fu">commandArgs</span>(<span class="at">trailingOnly =</span> <span class="cn">TRUE</span>)      <span class="co"># c("results/fasta_stats.tsv", "results/fasta_stats.png")</span></span>
-<span id="cb10-5"><a></a>stats <span class="ot">&lt;-</span> <span class="fu">read_tsv</span>(args[<span class="dv">1</span>])</span>
-<span id="cb10-6"><a></a></span>
-<span id="cb10-7"><a></a>p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(stats, <span class="fu">aes</span>(<span class="at">x =</span> file, <span class="at">y =</span> gc_percent)) <span class="sc">+</span></span>
-<span id="cb10-8"><a></a>  <span class="fu">geom_col</span>() <span class="sc">+</span></span>
-<span id="cb10-9"><a></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"GC content (%)"</span>) <span class="sc">+</span></span>
-<span id="cb10-10"><a></a>  <span class="fu">theme_minimal</span>()</span>
-<span id="cb10-11"><a></a></span>
-<span id="cb10-12"><a></a><span class="fu">ggsave</span>(args[<span class="dv">2</span>], p, <span class="at">width =</span> <span class="dv">8</span>, <span class="at">height =</span> <span class="dv">4</span>)</span>
-<span id="cb10-13"><a></a><span class="fu">cat</span>(<span class="st">"Wrote"</span>, args[<span class="dv">2</span>], <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-<div id="tabset-2-2">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource python number-lines code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a></a><span class="co">#!/usr/bin/env python3</span></span>
-<span id="cb11-2"><a></a><span class="im">import</span> sys</span>
-<span id="cb11-3"><a></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
-<span id="cb11-4"><a></a></span>
-<span id="cb11-5"><a></a><span class="bu">print</span>(<span class="st">"file</span><span class="ch">\t</span><span class="st">n_seqs</span><span class="ch">\t</span><span class="st">total_bp</span><span class="ch">\t</span><span class="st">gc_percent"</span>)           <span class="co"># header of the TSV</span></span>
-<span id="cb11-6"><a></a><span class="cf">for</span> path <span class="kw">in</span> <span class="bu">map</span>(Path, sys.argv[<span class="dv">1</span>:]):                 <span class="co"># every file given on the command line</span></span>
-<span id="cb11-7"><a></a>    lines <span class="op">=</span> path.read_text().splitlines()</span>
-<span id="cb11-8"><a></a>    n_seqs <span class="op">=</span> <span class="bu">sum</span>(line.startswith(<span class="st">"&gt;"</span>) <span class="cf">for</span> line <span class="kw">in</span> lines)</span>
-<span id="cb11-9"><a></a>    seq <span class="op">=</span> <span class="st">""</span>.join(line <span class="cf">for</span> line <span class="kw">in</span> lines <span class="cf">if</span> <span class="kw">not</span> line.startswith(<span class="st">"&gt;"</span>)).upper()</span>
-<span id="cb11-10"><a></a>    gc <span class="op">=</span> <span class="dv">100</span> <span class="op">*</span> (seq.count(<span class="st">"G"</span>) <span class="op">+</span> seq.count(<span class="st">"C"</span>)) <span class="op">/</span> <span class="bu">len</span>(seq)</span>
-<span id="cb11-11"><a></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>path<span class="sc">.</span>name<span class="sc">}</span><span class="ch">\t</span><span class="sc">{</span>n_seqs<span class="sc">}</span><span class="ch">\t</span><span class="sc">{</span><span class="bu">len</span>(seq)<span class="sc">}</span><span class="ch">\t</span><span class="sc">{</span>gc<span class="sc">:.1f}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div>
-</div>
-</div>
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Tip</strong></p>
-</div>
-<div class="callout-content">
-<p>Test on a <strong>tiny input on the login node</strong> first (<code>python3 fasta_stats.py small.fasta</code>), then submit: <code>sbatch run_pipeline.sh</code>. Output and errors land in <code>output_JOBID.log</code> and <code>error_JOBID.log</code>.</p>
-</div>
-</div>
-</div>
+<ul>
+<li class="fragment">The <strong>Python version differs by two lines</strong>: <code>module load miniconda3/20240410</code> + <code>conda activate my_env</code> (your L09 environment), then <code>python3 my_analysis.py</code></li>
+<li class="fragment">Mixing R <em>and</em> Python in one job - a real two-language pipeline - is written out in <a href="../book/chapters/20-hpc-talapas.html#sec-hpc-mixed-language">Ch. 20</a></li>
+<li class="fragment">Every <code>#SBATCH</code> directive is a resource request; <a href="../book/chapters/appendix-I-slurm.html">App. I</a> is the full reference card</li>
+</ul>
 </section>
 <section id="three-ways-to-get-software-onto-talapas" class="slide level2">
 <h2>Three ways to get software onto Talapas</h2>
@@ -833,123 +607,33 @@ Bill Cresko
 </tbody>
 </table>
 <ul>
-<li class="fragment">Most real projects use the first <strong>two together</strong>: <code>module load</code> the interpreter, then activate your own environment on top - last Monday (L09) was devoted to exactly that</li>
+<li class="fragment">Most real projects use the first <strong>two together</strong>: <code>module load</code> the interpreter, then activate your own environment on top - the last hour (L09) was devoted to exactly that</li>
 <li class="fragment">Modules are read-only and their versions change over time - that is <em>why</em> you keep your own environment on top</li>
 <li class="fragment">Containers are the strongest reproducibility guarantee; we won’t need them in this course - see <a href="../book/chapters/20-hpc-talapas.html#sec-software-layers">Ch. 20</a></li>
-<li class="fragment">Today we lean on the <strong>modules</strong>; layer your own environment on top exactly as you practiced last week</li>
+<li class="fragment">Today we lean on the <strong>modules</strong>; in the finale we layer a conda environment on top exactly as you practiced in the last hour</li>
 </ul>
-</section>
-<section id="understanding-slurm-directives" class="slide level2">
-<h2>Understanding SLURM Directives</h2>
-<table class="caption-top">
-<colgroup>
-<col style="width: 26%">
-<col style="width: 29%">
-<col style="width: 44%">
-</colgroup>
-<thead>
-<tr class="header">
-<th>Directive</th>
-<th>Description</th>
-<th>Example</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>--partition</code></td>
-<td>Queue to use</td>
-<td><code>compute</code>, <code>computelong</code>, <code>gpu</code>, <code>memory</code></td>
-</tr>
-<tr class="even">
-<td><code>--account</code></td>
-<td>PIRG for accounting</td>
-<td><code>myPIRG</code></td>
-</tr>
-<tr class="odd">
-<td><code>--time</code></td>
-<td>Max runtime</td>
-<td><code>1-12:00:00</code> (1 day, 12 hrs)</td>
-</tr>
-<tr class="even">
-<td><code>--nodes</code></td>
-<td>Number of nodes</td>
-<td><code>1</code></td>
-</tr>
-<tr class="odd">
-<td><code>--cpus-per-task</code></td>
-<td>Cores per task</td>
-<td><code>8</code></td>
-</tr>
-<tr class="even">
-<td><code>--mem</code></td>
-<td>Memory per node</td>
-<td><code>32G</code></td>
-</tr>
-<tr class="odd">
-<td><code>--mem-per-cpu</code></td>
-<td>Memory per CPU</td>
-<td><code>4G</code></td>
-</tr>
-<tr class="even">
-<td><code>--gres</code></td>
-<td>Generic resources</td>
-<td><code>gpu:1</code></td>
-</tr>
-</tbody>
-</table>
-<p><strong>Tip</strong>: Request only what you need - smaller jobs run sooner!</p>
-</section>
-<section id="gpu-jobs" class="slide level2">
-<h2>GPU Jobs</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb12-1"><a></a><span class="co">#!/bin/bash</span></span>
-<span id="cb12-2"><a></a><span class="co">#SBATCH --job-name=gpu_job</span></span>
-<span id="cb12-3"><a></a><span class="co">#SBATCH --partition=gpu             # GPU partition</span></span>
-<span id="cb12-4"><a></a><span class="co">#SBATCH --account=myPIRG</span></span>
-<span id="cb12-5"><a></a><span class="co">#SBATCH --time=1-00:00:00           # 1 day</span></span>
-<span id="cb12-6"><a></a><span class="co">#SBATCH --nodes=1</span></span>
-<span id="cb12-7"><a></a><span class="co">#SBATCH --ntasks-per-node=1</span></span>
-<span id="cb12-8"><a></a><span class="co">#SBATCH --gres=gpu:1                # Request 1 GPU</span></span>
-<span id="cb12-9"><a></a><span class="co">#SBATCH --mem=32G</span></span>
-<span id="cb12-10"><a></a></span>
-<span id="cb12-11"><a></a><span class="co"># Load CUDA and your software</span></span>
-<span id="cb12-12"><a></a></span>
-<span id="cb12-13"><a></a><span class="ex">module</span> load cuda/12.4</span>
-<span id="cb12-14"><a></a><span class="ex">module</span> load miniconda3/20240410</span>
-<span id="cb12-15"><a></a></span>
-<span id="cb12-16"><a></a><span class="co"># Activate your conda environment (built in L09)</span></span>
-<span id="cb12-17"><a></a></span>
-<span id="cb12-18"><a></a><span class="ex">conda</span> activate my_ml_env</span>
-<span id="cb12-19"><a></a></span>
-<span id="cb12-20"><a></a><span class="co"># Run your GPU code</span></span>
-<span id="cb12-21"><a></a></span>
-<span id="cb12-22"><a></a><span class="ex">python</span> train_model.py</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><br>
-<br>
-</p>
-<h3 id="check-available-gpus">Check available GPUs:</h3>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb13-1"><a></a><span class="ex">/packages/racs/bin/slurm-show-gpus</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </section>
 <section id="talapas-uses-software-modules-lmod" class="slide level2">
 <h2>Talapas Uses Software Modules (LMOD)</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a></a><span class="co"># List all available modules</span></span>
-<span id="cb14-2"><a></a><span class="ex">module</span> avail</span>
-<span id="cb14-3"><a></a></span>
-<span id="cb14-4"><a></a><span class="co"># Search for specific software</span></span>
-<span id="cb14-5"><a></a><span class="ex">module</span> spider R</span>
-<span id="cb14-6"><a></a><span class="ex">module</span> spider python          <span class="co"># python3/3.x.y modules, plus miniconda3 for conda environments</span></span>
-<span id="cb14-7"><a></a></span>
-<span id="cb14-8"><a></a><span class="co"># Load a module</span></span>
-<span id="cb14-9"><a></a><span class="ex">module</span> load R/4.3.3</span>
-<span id="cb14-10"><a></a><span class="ex">module</span> load miniconda3/20240410</span>
-<span id="cb14-11"><a></a></span>
-<span id="cb14-12"><a></a><span class="co"># See what's loaded</span></span>
-<span id="cb14-13"><a></a><span class="ex">module</span> list</span>
-<span id="cb14-14"><a></a></span>
-<span id="cb14-15"><a></a><span class="co"># Unload a module</span></span>
-<span id="cb14-16"><a></a><span class="ex">module</span> unload R</span>
-<span id="cb14-17"><a></a></span>
-<span id="cb14-18"><a></a><span class="co"># Reset to default</span></span>
-<span id="cb14-19"><a></a><span class="ex">module</span> purge</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb6-1"><a></a><span class="co"># List all available modules</span></span>
+<span id="cb6-2"><a></a><span class="ex">module</span> avail</span>
+<span id="cb6-3"><a></a></span>
+<span id="cb6-4"><a></a><span class="co"># Search for specific software</span></span>
+<span id="cb6-5"><a></a><span class="ex">module</span> spider R</span>
+<span id="cb6-6"><a></a><span class="ex">module</span> spider python          <span class="co"># python3/3.x.y modules, plus miniconda3 for conda environments</span></span>
+<span id="cb6-7"><a></a></span>
+<span id="cb6-8"><a></a><span class="co"># Load a module</span></span>
+<span id="cb6-9"><a></a><span class="ex">module</span> load R/4.3.3</span>
+<span id="cb6-10"><a></a><span class="ex">module</span> load miniconda3/20240410</span>
+<span id="cb6-11"><a></a></span>
+<span id="cb6-12"><a></a><span class="co"># See what's loaded</span></span>
+<span id="cb6-13"><a></a><span class="ex">module</span> list</span>
+<span id="cb6-14"><a></a></span>
+<span id="cb6-15"><a></a><span class="co"># Unload a module</span></span>
+<span id="cb6-16"><a></a><span class="ex">module</span> unload R</span>
+<span id="cb6-17"><a></a></span>
+<span id="cb6-18"><a></a><span class="co"># Reset to default</span></span>
+<span id="cb6-19"><a></a><span class="ex">module</span> purge</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-note callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -963,20 +647,33 @@ Bill Cresko
 </div>
 </div>
 </div>
+<aside class="notes">
+<p>Presenter check, morning of class: run <code>module avail</code> on Talapas and confirm the pins used throughout this deck still exist - <code>miniconda3/20240410</code> and <code>R/4.3.3</code>. If either has moved, update the slides and the Week 10 example files together.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 </section>
 <section id="monitoring-your-jobs" class="slide level2">
 <h2>Monitoring Your Jobs</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a></a><span class="co"># Check job status</span></span>
-<span id="cb15-2"><a></a></span>
-<span id="cb15-3"><a></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span></span>
-<span id="cb15-4"><a></a></span>
-<span id="cb15-5"><a></a><span class="co"># Detailed job information</span></span>
-<span id="cb15-6"><a></a></span>
-<span id="cb15-7"><a></a><span class="ex">scontrol</span> show job JOBID</span>
-<span id="cb15-8"><a></a></span>
-<span id="cb15-9"><a></a><span class="co"># After job completes - see resource usage</span></span>
-<span id="cb15-10"><a></a></span>
-<span id="cb15-11"><a></a><span class="ex">sacct</span> <span class="at">-j</span> JOBID <span class="at">--format</span><span class="op">=</span>JobID,JobName,Elapsed,MaxRSS,State</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a></a><span class="co"># Check job status</span></span>
+<span id="cb7-2"><a></a></span>
+<span id="cb7-3"><a></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span></span>
+<span id="cb7-4"><a></a></span>
+<span id="cb7-5"><a></a><span class="co"># Detailed job information</span></span>
+<span id="cb7-6"><a></a></span>
+<span id="cb7-7"><a></a><span class="ex">scontrol</span> show job JOBID</span>
+<span id="cb7-8"><a></a></span>
+<span id="cb7-9"><a></a><span class="co"># After job completes - see resource usage</span></span>
+<span id="cb7-10"><a></a></span>
+<span id="cb7-11"><a></a><span class="ex">sacct</span> <span class="at">-j</span> JOBID <span class="at">--format</span><span class="op">=</span>JobID,JobName,Elapsed,MaxRSS,State</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><br>
 <br>
 </p>
@@ -1011,30 +708,21 @@ Bill Cresko
 </tr>
 </tbody>
 </table>
-</section></section>
-<section>
-<section id="using-all-those-cores-parallel-r" class="title-slide slide level1 center">
-<h1>Using all those cores: parallel R</h1>
-
 </section>
-<section id="one-node-many-cores---but-r-uses-one" class="slide level2">
-<h2>One node, many cores - but R uses one</h2>
+<section id="using-all-those-cores-a-taste-of-parallel-r" class="slide level2">
+<h2>Using all those cores: a taste of parallel R</h2>
 <ul>
 <li class="fragment">A Talapas node has dozens of cores, but a plain R (or Python) script runs on <strong>one</strong> of them</li>
 <li class="fragment">Many analyses are <strong>embarrassingly parallel</strong> - the same independent computation repeated many times: bootstraps, per-gene models, simulations, one-file-per-sample processing</li>
-<li class="fragment">The <code>future</code>/<code>furrr</code> packages make parallel R nearly drop-in - that is this week’s second reading, <a href="../book/chapters/21-parallel-computing.html">Ch. 21</a></li>
+<li class="fragment">The <code>future</code>/<code>furrr</code> packages make parallel R nearly drop-in - today’s second reading, <a href="../book/chapters/21-parallel-computing.html">Ch. 21</a></li>
 </ul>
-</section>
-<section id="a-taste-parallel-r-in-three-lines" class="slide level2">
-<h2>A taste: parallel R in three lines</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a></a><span class="fu">library</span>(furrr)</span>
-<span id="cb16-2"><a></a><span class="fu">plan</span>(multisession, <span class="at">workers =</span> <span class="dv">8</span>)              <span class="co"># start 8 R workers</span></span>
-<span id="cb16-3"><a></a></span>
-<span id="cb16-4"><a></a>results <span class="ot">&lt;-</span> <span class="fu">future_map</span>(gene_list, fit_model)  <span class="co"># parallel drop-in for map()</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a></a><span class="fu">library</span>(furrr)</span>
+<span id="cb8-2"><a></a><span class="fu">plan</span>(multisession, <span class="at">workers =</span> <span class="dv">8</span>)              <span class="co"># start 8 R workers</span></span>
+<span id="cb8-3"><a></a></span>
+<span id="cb8-4"><a></a>results <span class="ot">&lt;-</span> <span class="fu">future_map</span>(gene_list, fit_model)  <span class="co"># parallel drop-in for map()</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li class="fragment">Match workers to your SLURM request: <code>#SBATCH --cpus-per-task=8</code> → <code>workers = 8</code></li>
-<li class="fragment">Only worth it when each task takes real time - starting workers has overhead</li>
-<li class="fragment">Everything else you saw today - batch scripts, modules, storage - stays exactly the same</li>
+<li class="fragment">Only worth it when each task takes real time - starting workers has overhead; everything else today (batch scripts, modules, storage) stays exactly the same</li>
 </ul>
 </section>
 <section id="best-practices-for-talapas" class="slide level2">
@@ -1066,13 +754,296 @@ Bill Cresko
 </ul>
 <h3 id="acknowledgment-text">Acknowledgment Text:</h3>
 <blockquote>
-<p>“The authors acknowledge Research Advanced Computing Services (RACS) at the University of Oregon for providing computing resources that have contributed to the research results reported within this publication.” ## Summary - and the whole course in one slide</p>
+<p>“The authors acknowledge Research Advanced Computing Services (RACS) at the University of Oregon for providing computing resources that have contributed to the research results reported within this publication.”</p>
 </blockquote>
+</section></section>
+<section>
+<section id="finale-a-real-analysis-through-slurm-end-to-end" class="title-slide slide level1 center">
+<h1>Finale: a real analysis through SLURM, end to end</h1>
+
+</section>
+<section id="the-question-does-the-microbiome-change-gene-expression" class="slide level2">
+<h2>The question: does the microbiome change gene expression?</h2>
+<ul>
+<li class="fragment">Our course dataset, one last time: <strong>80 stickleback</strong> from 2 genetic crosses (<strong>Genotype</strong> A, B), each reared either with a <strong>conventional</strong> microbiota or <strong>mono</strong>-associated with a single bacterial strain (<strong>Microbiota</strong>), with RNA-seq counts for <strong>600 genes</strong></li>
+<li class="fragment">The biological question: <strong>which genes respond to the microbiota treatment?</strong></li>
+<li class="fragment">That is <strong>differential expression (DE)</strong> - the single most common bulk RNA-seq analysis</li>
+<li class="fragment">The field-standard tool is <strong>DESeq2</strong>, an R package from Bioconductor</li>
+<li class="fragment">The plan uses every piece of today, in order:
+<ol type="1">
+<li class="fragment">put the project and data on Talapas</li>
+<li class="fragment">build the software environment from its record file (the whole first hour)</li>
+<li class="fragment">an R script that runs DESeq2</li>
+<li class="fragment">a SLURM script that runs the R script on a compute node</li>
+<li class="fragment">submit it, monitor it, read the results</li>
+</ol></li>
+</ul>
+<div class="callout callout-note callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Note</strong></p>
+</div>
+<div class="callout-content">
+<p>All three files - <code>environment_deseq2.yml</code>, <code>deseq2_stickle.R</code>, <code>run_deseq2.sbatch</code> - are on the <a href="../Examples.html#week-10">Examples page (Week 10)</a>, and the whole walkthrough is written out in <a href="../book/chapters/20-hpc-talapas.html#sec-hpc-stickle">Ch. 20</a>.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-tip callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Tip</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>Demo plan</strong>: I’ll submit this job live right now, before we walk through the files - it takes about two minutes to run, so by the time we reach Step 5 the log will be waiting for us.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="why-deseq2-what-it-does-that-a-t-test-doesnt" class="slide level2">
+<h2>Why DESeq2? What it does that a t-test doesn’t</h2>
+<ul>
+<li class="fragment">Each fish’s RNA was sequenced to a <strong>different total depth</strong>, so raw counts aren’t comparable between fish - DESeq2 first estimates a <strong>size factor</strong> per sample (normalization)</li>
+<li class="fragment">Counts are <strong>noisy integers</strong>, not bell curves: low-expression genes especially - DESeq2 models them with a <strong>negative binomial</strong> distribution, built for overdispersed counts</li>
+<li class="fragment">With 20 fish per group, each gene’s variance estimate is shaky on its own - DESeq2 <strong>shares information across all 600 genes</strong> to stabilize (“shrink”) the per-gene dispersion estimates</li>
+<li class="fragment">It then fits one small <strong>GLM per gene</strong> and runs a <strong>Wald test</strong> on the microbiota effect</li>
+<li class="fragment">600 genes = 600 tests, so p-values are <strong>Benjamini-Hochberg adjusted</strong> - you filter on <code>padj</code>, never on raw <code>pvalue</code></li>
+<li class="fragment">You could code all of this yourself - the point of Bioconductor is that a thousand experts already did, and the environment file pins <em>which version</em> you used</li>
+</ul>
+</section>
+<section id="step-1---put-the-project-on-talapas" class="slide level2">
+<h2>Step 1 - put the project on Talapas</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a></a><span class="fu">ssh</span> yourduckid@login.talapas.uoregon.edu      <span class="co"># land on a login node</span></span>
+<span id="cb9-2"><a></a></span>
+<span id="cb9-3"><a></a><span class="fu">mkdir</span> <span class="at">-p</span> ~/comptools/<span class="dt">{data</span><span class="op">,</span><span class="dt">scripts</span><span class="op">,</span><span class="dt">results</span><span class="op">,</span><span class="dt">logs}</span>   <span class="co"># same skeleton as your laptop</span></span>
+<span id="cb9-4"><a></a></span>
+<span id="cb9-5"><a></a><span class="co"># from your LAPTOP: copy the data up (or use OnDemand's upload button)</span></span>
+<span id="cb9-6"><a></a><span class="fu">scp</span> Stickle_RNAseq.tsv yourduckid@login.talapas.uoregon.edu:~/comptools/data/</span>
+<span id="cb9-7"><a></a></span>
+<span id="cb9-8"><a></a><span class="co"># scripts and environment file arrive the honest way - from your repo (Week 8!)</span></span>
+<span id="cb9-9"><a></a><span class="fu">git</span> clone https://github.com/yourname/comptools-project.git</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><strong>What’s happening</strong>: the login node is your staging area - light work only; the actual analysis will run elsewhere</li>
+<li class="fragment"><strong>Why it works</strong>: every compute node sees the <em>same</em> filesystem, so files you put here are already where the job needs them</li>
+<li class="fragment"><strong>Why the same skeleton as your laptop</strong>: relative paths (<code>data/...</code>, <code>results/...</code>) keep working, so the scripts need no editing at all</li>
+</ul>
+</section>
+<section id="step-2---rebuild-the-environment-from-its-record" class="slide level2">
+<h2>Step 2 - rebuild the environment from its record</h2>
+<p><code>environment_deseq2.yml</code> - committed next to the code, exactly as in the first hour:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb10-1"><a></a><span class="fu">name</span><span class="kw">:</span><span class="at"> deseq2</span></span>
+<span id="cb10-2"><a></a><span class="fu">channels</span><span class="kw">:</span></span>
+<span id="cb10-3"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> bioconda</span></span>
+<span id="cb10-4"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> conda-forge</span></span>
+<span id="cb10-5"><a></a><span class="fu">dependencies</span><span class="kw">:</span></span>
+<span id="cb10-6"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-base=4.4</span></span>
+<span id="cb10-7"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> bioconductor-deseq2</span></span>
+<span id="cb10-8"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-readr</span></span>
+<span id="cb10-9"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-dplyr</span></span>
+<span id="cb10-10"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-tibble</span></span>
+<span id="cb10-11"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-ggplot2</span></span>
+<span id="cb10-12"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> r-svglite</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb11-1"><a></a><span class="ex">module</span> load miniconda3/20240410          <span class="co"># conda itself, from the module system</span></span>
+<span id="cb11-2"><a></a><span class="ex">conda</span> env create <span class="at">-f</span> environment_deseq2.yml   <span class="co"># once; takes a few minutes</span></span>
+<span id="cb11-3"><a></a><span class="ex">conda</span> activate deseq2</span>
+<span id="cb11-4"><a></a><span class="ex">R</span> <span class="at">-q</span> <span class="at">-e</span> <span class="st">'library(DESeq2)'</span>                <span class="co"># smoke test: does it load?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><strong>Why conda, not <code>install.packages()</code></strong>: DESeq2 pulls in ~150 dependencies, many compiled - bioconda ships them pre-built, resolved, and <em>recorded</em></li>
+<li class="fragment"><strong>Why the record file</strong>: anyone (including you, next year) can rebuild this exact toolchain from 10 lines of text - that’s the methods section of your paper</li>
+</ul>
+</section>
+<section id="step-3---the-r-script-get-the-counts-into-shape" class="slide level2">
+<h2>Step 3 - the R script: get the counts into shape</h2>
+<p><code>scripts/deseq2_stickle.R</code>, part 1:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a></a><span class="fu">library</span>(readr); <span class="fu">library</span>(dplyr); <span class="fu">library</span>(tibble)</span>
+<span id="cb12-2"><a></a><span class="fu">library</span>(DESeq2)</span>
+<span id="cb12-3"><a></a></span>
+<span id="cb12-4"><a></a>args <span class="ot">&lt;-</span> <span class="fu">commandArgs</span>(<span class="at">trailingOnly =</span> <span class="cn">TRUE</span>)   <span class="co"># c("data/Stickle_RNAseq.tsv", "results")</span></span>
+<span id="cb12-5"><a></a>raw  <span class="ot">&lt;-</span> <span class="fu">read_tsv</span>(args[<span class="dv">1</span>], <span class="at">show_col_types =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb12-6"><a></a></span>
+<span id="cb12-7"><a></a><span class="co"># DESeq2 wants a matrix of genes (rows) x samples (columns) - our table is</span></span>
+<span id="cb12-8"><a></a><span class="co"># fish-in-rows, so select the count columns and TRANSPOSE</span></span>
+<span id="cb12-9"><a></a>counts <span class="ot">&lt;-</span> raw <span class="sc">|&gt;</span> <span class="fu">select</span>(<span class="fu">starts_with</span>(<span class="st">"Gene"</span>)) <span class="sc">|&gt;</span> <span class="fu">as.matrix</span>() <span class="sc">|&gt;</span> <span class="fu">t</span>()</span>
+<span id="cb12-10"><a></a><span class="fu">colnames</span>(counts) <span class="ot">&lt;-</span> raw<span class="sc">$</span>Individual</span>
+<span id="cb12-11"><a></a></span>
+<span id="cb12-12"><a></a><span class="co"># one row of metadata per fish, in the SAME order as the count columns</span></span>
+<span id="cb12-13"><a></a>coldata <span class="ot">&lt;-</span> raw <span class="sc">|&gt;</span></span>
+<span id="cb12-14"><a></a>  <span class="fu">select</span>(Individual, Genotype, Microbiota) <span class="sc">|&gt;</span></span>
+<span id="cb12-15"><a></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="fu">c</span>(Genotype, Microbiota), as.factor)) <span class="sc">|&gt;</span></span>
+<span id="cb12-16"><a></a>  <span class="fu">column_to_rownames</span>(<span class="st">"Individual"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><strong>What’s happening</strong>: the one data-wrangling step of the day - reshaping <em>our</em> tidy table into the genes-by-samples matrix DESeq2 expects, plus a matching sample table</li>
+<li class="fragment"><strong>Why arguments, not hard-coded paths</strong> (Ch. 10 &amp; 11): the same script runs on a test file, the full file, or next year’s dataset - without editing</li>
+</ul>
+</section>
+<section id="step-3---the-r-script-model-test-write-everything-out" class="slide level2">
+<h2>Step 3 - the R script: model, test, write everything out</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a></a><span class="co"># the design: test Microbiota while CONTROLLING for Genotype</span></span>
+<span id="cb13-2"><a></a>dds <span class="ot">&lt;-</span> <span class="fu">DESeqDataSetFromMatrix</span>(<span class="at">countData =</span> counts,</span>
+<span id="cb13-3"><a></a>                              <span class="at">colData   =</span> coldata,</span>
+<span id="cb13-4"><a></a>                              <span class="at">design    =</span> <span class="sc">~</span> Genotype <span class="sc">+</span> Microbiota)</span>
+<span id="cb13-5"><a></a></span>
+<span id="cb13-6"><a></a>dds <span class="ot">&lt;-</span> <span class="fu">DESeq</span>(dds)    <span class="co"># size factors + dispersions + GLM fits + Wald tests</span></span>
+<span id="cb13-7"><a></a></span>
+<span id="cb13-8"><a></a>res <span class="ot">&lt;-</span> <span class="fu">results</span>(dds, <span class="at">contrast =</span> <span class="fu">c</span>(<span class="st">"Microbiota"</span>, <span class="st">"mono"</span>, <span class="st">"conventional"</span>))</span>
+<span id="cb13-9"><a></a></span>
+<span id="cb13-10"><a></a>res_tbl <span class="ot">&lt;-</span> <span class="fu">as_tibble</span>(res, <span class="at">rownames =</span> <span class="st">"gene"</span>) <span class="sc">|&gt;</span> <span class="fu">arrange</span>(padj)</span>
+<span id="cb13-11"><a></a><span class="fu">write_tsv</span>(res_tbl, <span class="fu">file.path</span>(args[<span class="dv">2</span>], <span class="st">"deseq2_microbiota_results.tsv"</span>))</span>
+<span id="cb13-12"><a></a><span class="fu">cat</span>(<span class="st">"Genes at padj &lt; 0.05:"</span>, <span class="fu">sum</span>(res_tbl<span class="sc">$</span>padj <span class="sc">&lt;</span> <span class="fl">0.05</span>, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><strong>The design formula is the science</strong>: <code>~ Genotype + Microbiota</code> asks “what does the microbiota do, <em>after accounting for</em> genotype?” - change the formula, change the question</li>
+<li class="fragment"><strong>One <code>DESeq()</code> call</strong> runs the whole machinery from the previous slide, in order</li>
+<li class="fragment"><strong>Why write files and <code>cat()</code> progress</strong>: a batch job has no screen - results go to <code>results/</code>, narration goes to the log, and <code>cat</code> lines are how you’ll know from the log how far it got</li>
+</ul>
+</section>
+<section id="step-4---the-slurm-wrapper" class="slide level2">
+<h2>Step 4 - the SLURM wrapper</h2>
+<p><code>scripts/run_deseq2.sbatch</code> - every line has a reason:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb14-1"><a></a><span class="co">#!/bin/bash</span></span>
+<span id="cb14-2"><a></a><span class="co">#SBATCH --job-name=deseq2_stickle   # what you'll see in squeue</span></span>
+<span id="cb14-3"><a></a><span class="co">#SBATCH --account=bioe610           # the class PIRG - who to bill</span></span>
+<span id="cb14-4"><a></a><span class="co">#SBATCH --partition=compute         # the default CPU queue is plenty</span></span>
+<span id="cb14-5"><a></a><span class="co">#SBATCH --time=00:30:00             # it needs ~2 min; modest asks start sooner</span></span>
+<span id="cb14-6"><a></a><span class="co">#SBATCH --cpus-per-task=1           # 600 genes on one core: fine</span></span>
+<span id="cb14-7"><a></a><span class="co">#SBATCH --mem=8G                    # small data, small ask</span></span>
+<span id="cb14-8"><a></a><span class="co">#SBATCH --output=logs/deseq2_%j.out # everything the script prints</span></span>
+<span id="cb14-9"><a></a><span class="co">#SBATCH --error=logs/deseq2_%j.err  # everything that goes wrong</span></span>
+<span id="cb14-10"><a></a></span>
+<span id="cb14-11"><a></a><span class="bu">set</span> <span class="at">-euo</span> pipefail                   <span class="co"># die at the FIRST error, loudly</span></span>
+<span id="cb14-12"><a></a></span>
+<span id="cb14-13"><a></a><span class="ex">module</span> load miniconda3/20240410     <span class="co"># a batch job starts with a clean shell,</span></span>
+<span id="cb14-14"><a></a><span class="ex">conda</span> activate deseq2               <span class="co"># so BOTH lines go inside the script</span></span>
+<span id="cb14-15"><a></a></span>
+<span id="cb14-16"><a></a><span class="bu">cd</span> ~/comptools</span>
+<span id="cb14-17"><a></a><span class="ex">Rscript</span> scripts/deseq2_stickle.R data/Stickle_RNAseq.tsv results</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><strong>The directives are a resource request</strong>, not a wish: honestly sized jobs schedule sooner and <code>seff</code> will tell us afterwards how honest we were</li>
+<li class="fragment"><strong>The last line is the only “science”</strong> - identical to what you’d type on your laptop; everything above it is logistics</li>
+</ul>
+</section>
+<section id="step-5---submit-watch-read-the-log" class="slide level2">
+<h2>Step 5 - submit, watch, read the log</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb15-1"><a></a><span class="bu">cd</span> ~/comptools</span>
+<span id="cb15-2"><a></a><span class="ex">sbatch</span> scripts/run_deseq2.sbatch     <span class="co"># Submitted batch job 31415926</span></span>
+<span id="cb15-3"><a></a><span class="ex">squeue</span> <span class="at">-u</span> <span class="va">$USER</span>                      <span class="co"># PD (waiting) → R (running) → gone</span></span>
+<span id="cb15-4"><a></a><span class="fu">cat</span> logs/deseq2_31415926.out         <span class="co"># the script's own narration</span></span>
+<span id="cb15-5"><a></a><span class="ex">seff</span> 31415926                        <span class="co"># what did it ACTUALLY use?</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><strong><code>sbatch</code> returns immediately</strong> - you hand the job to the scheduler and log off if you like; the cluster owes you a log file</li>
+<li class="fragment"><strong><code>squeue</code></strong> answers “is it waiting or running, and where?” - small honest jobs usually start in seconds to minutes</li>
+<li class="fragment"><strong>The log is your terminal, time-shifted</strong>: the <code>cat()</code> lines from the R script land here, and <code>logs/deseq2_*.err</code> holds any R errors</li>
+<li class="fragment"><strong><code>seff</code> closes the loop</strong>: if it reports 1.2 GB used, next time request 2G, not 8G - this is how you learn to right-size</li>
+</ul>
+<div class="callout callout-warning callout-titled callout-style-default">
+<div class="callout-body">
+<div class="callout-title">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<p><strong>Warning</strong></p>
+</div>
+<div class="callout-content">
+<p><strong>First job stuck or failed?</strong> The three usual suspects: stuck at <code>PD</code> forever → check <code>squeue</code>’s reason column; a wrong <code>--account</code> or <code>--partition</code> is the classic cause. Status <code>F</code> → read <code>logs/deseq2_*.err</code> first, it almost always names the problem. Confused about what you asked for → <code>scontrol show job JOBID</code> shows the job as SLURM sees it.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="step-6---the-payoff-a-results-table-you-can-interpret" class="slide level2">
+<h2>Step 6 - the payoff: a results table you can interpret</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb16-1"><a></a><span class="fu">head</span> <span class="at">-4</span> results/deseq2_microbiota_results.tsv</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb17-1"><a></a>gene     baseMean  log2FoldChange  lfcSE  stat   pvalue    padj</span>
+<span id="cb17-2"><a></a>Gene593  289.1     9.33            0.40   23.3   1.4e-119  8.4e-117</span>
+<span id="cb17-3"><a></a>Gene184  42.7      5.84            0.33   17.9   2.0e-71   6.1e-69</span>
+<span id="cb17-4"><a></a>Gene369  527.3     -2.19           0.13   -17.4  1.1e-67   2.2e-65</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>baseMean</code></td>
+<td>average normalized expression across all 80 fish</td>
+</tr>
+<tr class="even">
+<td><code>log2FoldChange</code></td>
+<td>effect size: log<sub>2</sub>(mono / conventional) - positive = up in mono</td>
+</tr>
+<tr class="odd">
+<td><code>lfcSE</code>, <code>stat</code></td>
+<td>the estimate’s standard error, and the Wald statistic</td>
+</tr>
+<tr class="even">
+<td><code>pvalue</code>, <code>padj</code></td>
+<td>raw and BH-adjusted p-value - <strong>filter on <code>padj</code></strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li class="fragment">In this run, <strong>435 of 600 genes</strong> came out at <code>padj</code> &lt; 0.05 - the microbiota reshapes a large share of this transcriptome - and the top gene is ~600-fold higher (<span class="math inline">\(2^{9.3}\)</span>) in mono-associated fish</li>
+</ul>
+</section>
+<section id="step-6---the-picture-600-genes-at-one-glance" class="slide level2">
+<h2>Step 6 - the picture: 600 genes at one glance</h2>
+<div class="panel-tabset">
+<ul id="tabset-1" class="panel-tabset-tabby"><li><a data-tabby-default="" href="#tabset-1-1">Figure</a></li><li><a href="#tabset-1-2">R</a></li><li><a href="#tabset-1-3">Notes</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="../images/Chap20_deseq2_MA.svg" style="width:75.0%"></p>
+<figcaption><strong>Microbiota effect on gene expression.</strong> MA plot from the Talapas run: each point is one of the 600 genes, placed by mean normalized expression (x, log scale) and log<sub>2</sub> fold change for mono vs.&nbsp;conventional (y); genes significant at padj &lt; 0.05 are in red.</figcaption>
+</figure>
+</div>
+</div>
+<div id="tabset-1-2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a></a>ma <span class="ot">&lt;-</span> res_tbl <span class="sc">|&gt;</span></span>
+<span id="cb18-2"><a></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(padj)) <span class="sc">|&gt;</span></span>
+<span id="cb18-3"><a></a>  <span class="fu">ggplot</span>(<span class="fu">aes</span>(<span class="at">x =</span> baseMean, <span class="at">y =</span> log2FoldChange, <span class="at">color =</span> padj <span class="sc">&lt;</span> <span class="fl">0.05</span>)) <span class="sc">+</span></span>
+<span id="cb18-4"><a></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">1.5</span>, <span class="at">alpha =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
+<span id="cb18-5"><a></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb18-6"><a></a>  <span class="fu">scale_x_log10</span>() <span class="sc">+</span></span>
+<span id="cb18-7"><a></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">FALSE</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"grey60"</span>, <span class="st">`</span><span class="at">TRUE</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"firebrick"</span>),</span>
+<span id="cb18-8"><a></a>                     <span class="at">name =</span> <span class="st">"padj &lt; 0.05"</span>) <span class="sc">+</span></span>
+<span id="cb18-9"><a></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Mean normalized expression (log scale)"</span>,</span>
+<span id="cb18-10"><a></a>       <span class="at">y =</span> <span class="st">"log2 fold change (mono / conventional)"</span>,</span>
+<span id="cb18-11"><a></a>       <span class="at">title =</span> <span class="st">"Microbiota effect on gene expression"</span>) <span class="sc">+</span></span>
+<span id="cb18-12"><a></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">13</span>)</span>
+<span id="cb18-13"><a></a></span>
+<span id="cb18-14"><a></a><span class="fu">ggsave</span>(<span class="fu">file.path</span>(outdir, <span class="st">"deseq2_MA_plot.svg"</span>), ma, <span class="at">width =</span> <span class="dv">7</span>, <span class="at">height =</span> <span class="dv">5</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="tabset-1-3">
+<ul>
+<li>The <strong>MA plot</strong> is the standard one-glance summary of a DE analysis: effect size against expression level</li>
+<li>The job drew this on the compute node and saved it as an SVG (<code>results/deseq2_MA_plot.svg</code>) - a batch job’s figures are files, not windows</li>
+<li>Pull the table and the figure back with <code>scp</code> (in reverse) or OnDemand’s download button - they drop straight into your <strong>Quarto report</strong> (Week 7)</li>
+<li>Everything that produced them - environment, script, batch file - is a <strong>committed text file</strong>: anyone can rerun this analysis from scratch</li>
+<li><strong>This is the template for your term project</strong> - same skeleton, your data, your question</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<section id="summary---and-the-whole-course-in-one-slide" class="slide level2">
+<h2>Summary - and the whole course in one slide</h2>
 <ul>
 <li><strong>Talapas</strong> is the same shell, the same scripts, the same environments - just a much bigger computer with a queue in front of it</li>
-<li>The full arc of this course: shell pipelines → R/Python scripts → data frames and figures → Quarto documents → a published GitHub repository → environments that travel → Talapas at scale</li>
+<li>The full arc of this course, and of today’s finale: shell pipelines → R/Python scripts → data frames and figures → Quarto documents → a published GitHub repository → environments that travel → DESeq2 through SLURM at scale</li>
 <li>Every tool here is free, open, and the daily standard in computational science - you now speak the language</li>
-<li><strong>HW2 is due today</strong>; final projects are due <strong>Friday, December 11</strong> - <a href="../Exercise_Folder/Exercises_Week10.html">Ex 10</a> is the cluster leg of the project, do it this week</li>
+<li>Rerun the DESeq2 walkthrough yourself this week: the three files are on the <a href="../Examples.html#week-10">Examples page (Week 10)</a>, and <a href="../Exercise_Folder/Exercises_Week10.html">Ex 10</a> walks you up to it step by step</li>
+<li><strong>HW2 is due today</strong>; final projects are due <strong>Friday, December 11</strong> - the Talapas leg of your term project is this same pattern with your own data</li>
+<li>The class PIRG (<code>bioe610</code>) is for this course; for work after the term, join your lab’s PIRG (or ask RACS about creating one) - everything else you learned today transfers unchanged</li>
 </ul>
 
 
