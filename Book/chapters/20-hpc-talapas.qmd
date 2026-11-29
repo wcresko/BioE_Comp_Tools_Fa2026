@@ -1070,41 +1070,176 @@ When publishing research using Talapas, include this acknowledgment:
 - **Email**: racs@uoregon.edu
 - **Office Hours**: Knight Library, Dream Lab 122E (Wednesdays 1-3pm)
 
-## Running Example: The Stickleback Data {#sec-hpc-stickle}
+## Running Example: Differential Expression on Talapas {#sec-hpc-stickle}
 
 ::: {.callout-note title="Running example"}
-This section applies the chapter to the course dataset described in @sec-course-dataset (80 stickleback, 4 treatment groups, 600 genes). The same steps appear on the Week 10 slides, so the book and the lecture can be read side by side.
+This section applies the whole chapter to the course dataset described in @sec-course-dataset (80 stickleback, 2 genotypes × 2 microbiota treatments, 600 genes): a complete differential-expression analysis with DESeq2, run through SLURM. The same six steps appear on the Week 10 slides, so the book and the lecture can be read side by side, and all three files — `environment_deseq2.yml`, `deseq2_stickle.R`, and `run_deseq2.sbatch` — can be downloaded from the [Examples page](../../Examples.html#week-10).
 :::
 
-Nothing about an analysis has to change to run on Talapas; what changes is *where* it runs and *who* starts it. Put the pipeline from @sec-data-wrangling in a script, `stickle_means.R`, that reads the data file and writes `results/gene_means.tsv`. Then wrap it in a SLURM batch script that asks for modest resources, loads R, and runs it:
+Nothing about an analysis has to change to run on Talapas; what changes is *where* it runs and *who* starts it. This example makes that concrete with the most common bulk RNA-seq analysis there is: finding the genes that respond to an experimental treatment.
+
+### The Question, and Why DESeq2 {#sec-hpc-stickle-question}
+
+The course dataset comes from an experiment: fish from two genetic crosses (`Genotype` A and B) were reared either with a conventional microbiota or mono-associated with a single bacterial strain (`Microbiota`), and the expression of 600 genes was measured by RNA-seq. The biological question: **which genes respond to the microbiota treatment?**
+
+That question is called *differential expression* (DE), and the field-standard tool is **DESeq2** [@love2014deseq2], an R package from the Bioconductor project. It earns its place by handling, correctly and automatically, several statistical problems that a naive per-gene t-test would get wrong:
+
+- **Sequencing depth differs between samples.** Each fish's RNA library was sequenced to a different total depth, so raw counts are not comparable between fish. DESeq2 estimates a *size factor* per sample — a principled version of the normalization you would otherwise have to invent.
+- **Counts are noisy integers, not bell curves.** Expression data are overdispersed counts; DESeq2 models them with a *negative binomial* distribution built for exactly that.
+- **Per-gene variance estimates are shaky.** With 20 fish per group, each gene's dispersion estimate is unreliable on its own; DESeq2 *shares information across all 600 genes* to stabilize ("shrink") them.
+- **600 genes means 600 tests.** After fitting a small GLM per gene and running a Wald test on the treatment effect, DESeq2 adjusts the p-values with the Benjamini–Hochberg procedure. You filter on the adjusted value (`padj`), never on the raw `pvalue`.
+
+You could code all of this yourself — the point of Bioconductor is that a thousand experts already did, and the environment file below pins *which version* of their work you used.
+
+### Step 1: Put the Project on Talapas {#sec-hpc-stickle-setup}
+
+The login node is your staging area. Because every compute node sees the same filesystem (@sec-talapas-storage), files you put here are already where the job will need them; and because the project skeleton mirrors the one on your laptop, every relative path in the scripts keeps working unchanged.
+
+```bash
+ssh yourduckid@login.talapas.uoregon.edu       # land on a login node
+
+mkdir -p ~/comptools/{data,scripts,results,logs}
+
+# From your LAPTOP: copy the data up (or use OnDemand's upload button)
+scp Stickle_RNAseq.tsv yourduckid@login.talapas.uoregon.edu:~/comptools/data/
+```
+
+The scripts and the environment file should arrive the honest way: `git clone` the project repository you have been building since @sec-git-github. Code travels through Git; data travels through `scp` or OnDemand.
+
+### Step 2: Rebuild the Environment from Its Record {#sec-hpc-stickle-env}
+
+DESeq2 pulls in roughly 150 dependencies, many of them compiled. `install.packages()` would have you compiling for a long afternoon; the bioconda channel (@sec-conda-in-depth) ships everything pre-built, resolved, and *recorded*. The record file, committed next to the code:
+
+```yaml
+name: deseq2
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - r-base=4.4
+  - bioconductor-deseq2
+  - r-readr
+  - r-dplyr
+  - r-tibble
+  - r-ggplot2
+  - r-svglite
+```
+
+Build it once on the cluster, then smoke-test it:
+
+```bash
+module load miniconda3/20240410               # conda itself, from the module system
+conda env create -f environment_deseq2.yml    # once; takes a few minutes
+conda activate deseq2
+R -q -e 'library(DESeq2)'                     # does it load? then we're in business
+```
+
+Ten lines of text rebuild the exact toolchain anywhere — your laptop, Talapas, a collaborator's cluster, or your own machine next year when the paper comes back from review. That file *is* the software section of your methods.
+
+### Step 3: The Analysis Script {#sec-hpc-stickle-script}
+
+`scripts/deseq2_stickle.R` is an ordinary R script — the kind you have written since @sec-r-programming — that takes its input and output locations as command-line arguments, so nothing is hard-coded. Its first half gets the counts into the shape DESeq2 expects:
+
+```r
+library(readr); library(dplyr); library(tibble)
+library(ggplot2); library(DESeq2)
+
+args <- commandArgs(trailingOnly = TRUE)   # c("data/Stickle_RNAseq.tsv", "results")
+raw  <- read_tsv(args[1], show_col_types = FALSE)
+
+# DESeq2 wants a matrix of genes (rows) x samples (columns); our table is
+# tidy (fish in rows), so select the count columns and transpose
+counts <- raw |> select(starts_with("Gene")) |> as.matrix() |> t()
+colnames(counts) <- raw$Individual
+
+# One row of metadata per fish, in the SAME order as the count columns
+coldata <- raw |>
+  select(Individual, Genotype, Microbiota) |>
+  mutate(across(c(Genotype, Microbiota), as.factor)) |>
+  column_to_rownames("Individual")
+
+stopifnot(identical(colnames(counts), rownames(coldata)))
+```
+
+The second half is the analysis. The design formula is where the science lives: `~ Genotype + Microbiota` asks "what does the microbiota do, *after accounting for* genotype?" Change the formula and you change the question.
+
+```r
+dds <- DESeqDataSetFromMatrix(countData = counts,
+                              colData   = coldata,
+                              design    = ~ Genotype + Microbiota)
+
+dds <- DESeq(dds)    # size factors + dispersions + GLM fits + Wald tests
+
+res <- results(dds, contrast = c("Microbiota", "mono", "conventional"))
+
+res_tbl <- as_tibble(res, rownames = "gene") |> arrange(padj)
+write_tsv(res_tbl, file.path(args[2], "deseq2_microbiota_results.tsv"))
+cat("Genes at padj < 0.05:", sum(res_tbl$padj < 0.05, na.rm = TRUE), "\n")
+```
+
+Two habits here matter for batch work. The script **writes files rather than printing results**, because a batch job has no screen: tables and figures go to `results/`, and the `cat()` lines go to the job's log, where they become your progress narration. And it ends by saving an MA plot (effect size against mean expression) as an SVG — the full script in the downloadable version adds that figure with `ggsave()`.
+
+### Step 4: The SLURM Wrapper {#sec-hpc-stickle-sbatch}
+
+`scripts/run_deseq2.sbatch` wraps the R script in the resource request and software setup the scheduler needs (@sec-slurm-scripts). Every line has a reason:
 
 ```bash
 #!/bin/bash
-#SBATCH --job-name=stickle_means
-#SBATCH --account=<your_pirg>
-#SBATCH --partition=compute
-#SBATCH --time=00:10:00
-#SBATCH --mem=4G
-#SBATCH --cpus-per-task=1
-#SBATCH --output=logs/stickle_%j.out
-#SBATCH --error=logs/stickle_%j.err
+#SBATCH --job-name=deseq2_stickle   # what you'll see in squeue
+#SBATCH --account=bioe610           # the class PIRG - who to bill
+#SBATCH --partition=compute         # the default CPU queue is plenty
+#SBATCH --time=00:30:00             # it needs ~2 min; modest asks start sooner
+#SBATCH --cpus-per-task=1           # 600 genes on one core: fine
+#SBATCH --mem=8G                    # small data, small ask
+#SBATCH --output=logs/deseq2_%j.out # everything the script prints
+#SBATCH --error=logs/deseq2_%j.err  # everything that goes wrong
 
-module load R/4.4.0
-cd ~/projects/comptools
-Rscript stickle_means.R data/Stickle_RNAseq.tsv results/gene_means.tsv
+set -euo pipefail                   # die at the FIRST error, loudly
+
+module load miniconda3/20240410     # a batch job starts with a clean shell,
+conda activate deseq2               # so BOTH lines go inside the script
+
+cd ~/comptools
+Rscript scripts/deseq2_stickle.R data/Stickle_RNAseq.tsv results
 ```
 
-Submit it, watch it in the queue, and read what it wrote:
+The last line is the only "science" in the file — identical to what you would type on your laptop. Everything above it is logistics: an honest resource request (which schedules sooner, @sec-right-sizing), a fail-fast setting, and the environment built in Step 2, activated *inside* the script because every batch job starts with a clean shell.
+
+### Step 5: Submit, Monitor, Read the Log {#sec-hpc-stickle-run}
 
 ```bash
-mkdir -p logs results
-sbatch stickle_means.sbatch          # Submitted batch job 1234567
-squeue -u $USER                      # is it running?
-cat logs/stickle_1234567.out         # what did it print?
-head results/gene_means.tsv
+cd ~/comptools
+sbatch scripts/run_deseq2.sbatch     # Submitted batch job 31415926
+squeue -u $USER                      # PD (waiting) → R (running) → gone
+cat logs/deseq2_31415926.out         # the script's own narration
+seff 31415926                        # what did it ACTUALLY use?
 ```
 
-A 160 KB file does not need a cluster, of course, and the job will finish in seconds. The point is the pattern: the same `Rscript` call you ran on your laptop, launched by `sbatch` instead of by you, with its output in a log file you read afterwards. For the term project, the identical pattern handles files a thousand times larger, and @sec-parallel-computing shows how to use more than one core when it does.
+`sbatch` returns immediately — you hand the job to the scheduler and may log off; the cluster owes you a log file. The log is your terminal, time-shifted: the `cat()` lines from the R script land in `logs/deseq2_*.out`, and anything that went wrong lands in `logs/deseq2_*.err`. When it finishes, `seff` closes the right-sizing loop (@sec-check-resource-usage): if the job used 1.2 GB, request 2G next time, not 8G.
+
+### Step 6: Interpret — and Reproduce {#sec-hpc-stickle-results}
+
+The results table has one row per gene, sorted by adjusted p-value:
+
+```
+gene     baseMean  log2FoldChange  lfcSE  stat   pvalue    padj
+Gene593  289.1     9.33            0.40   23.3   1.4e-119  8.4e-117
+Gene184  42.7      5.84            0.33   17.9   2.0e-71   6.1e-69
+Gene369  527.3     -2.19           0.13   -17.4  1.1e-67   2.2e-65
+```
+
+| Column | Meaning |
+|---|---|
+| `baseMean` | average normalized expression across all 80 fish |
+| `log2FoldChange` | effect size: log~2~(mono / conventional) — positive = up in mono-associated fish |
+| `lfcSE`, `stat` | the estimate's standard error, and the Wald statistic |
+| `pvalue`, `padj` | raw and BH-adjusted p-value — **filter on `padj`** |
+
+In this run, **435 of the 600 genes** are significant at `padj` < 0.05 — the microbiota reshapes a large share of this transcriptome — and the top gene is about 600-fold higher ($2^{9.3}$) in mono-associated fish. @fig-deseq2-ma shows the standard one-glance summary of such an analysis.
+
+![MA plot from the Talapas DESeq2 run: each point is one gene, plotted by mean normalized expression (x, log scale) and microbiota effect size (y, log~2~ fold change); genes significant at `padj` < 0.05 are colored. The script writes this file to `results/deseq2_MA_plot.svg`.](../images/Chap20_deseq2_MA.svg){#fig-deseq2-ma fig-align="center" width="85%"}
+
+Pull the table and the figure back with `scp` (in reverse) or OnDemand's download button, and they drop straight into a Quarto report (@sec-quarto-documents). Step back and look at what happened: shell + environments + Git + R + SLURM produced a result in which **every step is a committed text file** — anyone, including future you, can rerun it from scratch. For a term project the identical pattern handles data thousands of times larger; when one sample becomes many files, @sec-hpc-job-arrays runs this same script once per sample, and @sec-parallel-computing uses more than one core inside each run.
 
 ## Summary {#sec-hpc-summary}
 
@@ -1118,6 +1253,7 @@ High-performance computing extends your analytical capabilities beyond personal 
 - Software comes in three layers: Lmod modules, per-user environments (`renv`, conda), and Apptainer containers
 - `/scratch` is fast but purged after 90 days; nothing on Talapas is backed up
 - Pipelines on the cluster stage data, checkpoint every step, log everything, test on a subset, and scale out with job arrays or a workflow manager
+- The running example puts the whole chapter together: a DESeq2 differential-expression analysis of the course dataset, rebuilt from a recorded conda environment and run through `sbatch` (@sec-hpc-stickle)
 - Responsible use ensures fair access for everyone
 
 Start simple—submit small test jobs, verify they work, then scale up. The HPC learning curve is real, but the capability it provides is essential for modern computational research.
