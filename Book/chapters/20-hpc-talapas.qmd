@@ -1098,13 +1098,16 @@ The login node is your staging area. Because every compute node sees the same fi
 ```bash
 ssh yourduckid@login.talapas.uoregon.edu       # land on a login node
 
-mkdir -p ~/comptools/{data,scripts,results,logs}
+# The scripts and the environment file arrive the honest way: the clone
+# of your project repository IS the skeleton
+git clone https://github.com/yourname/comptools-project.git ~/comptools
+mkdir -p ~/comptools/{data,results,logs}       # the pieces that are not committed
 
 # From your LAPTOP: copy the data up (or use OnDemand's upload button)
 scp Stickle_RNAseq.tsv yourduckid@login.talapas.uoregon.edu:~/comptools/data/
 ```
 
-The scripts and the environment file should arrive the honest way: `git clone` the project repository you have been building since @sec-git-github. Code travels through Git; data travels through `scp` or OnDemand.
+Code travels through Git — that is the repository you have been building since @sec-git-github — while data travels through `scp` or OnDemand. If these files are not in your repository yet, download the three from the course Examples page and `scp` them into place (`scripts/` for the `.R` and `.sbatch`, the project root for the `.yml`); committing them first is the better habit.
 
 ### Step 2: Rebuild the Environment from Its Record {#sec-hpc-stickle-env}
 
@@ -1186,7 +1189,7 @@ Two habits here matter for batch work. The script **writes files rather than pri
 ```bash
 #!/bin/bash
 #SBATCH --job-name=deseq2_stickle   # what you'll see in squeue
-#SBATCH --account=bioe610           # the class PIRG - who to bill
+#SBATCH --account=your_pirg         # your PIRG - who to bill
 #SBATCH --partition=compute         # the default CPU queue is plenty
 #SBATCH --time=00:30:00             # it needs ~2 min; modest asks start sooner
 #SBATCH --cpus-per-task=1           # 600 genes on one core: fine

@@ -25,7 +25,7 @@ set.seed(2026)
 
 The course book goes deeper on everything in this lecture. Read before or after class:
 
-- [Ch. 20: High-Performance Computing with Talapas](../book/chapters/20-hpc-talapas.html) - including the [DESeq2 worked example](../book/chapters/20-hpc-talapas.html#sec-hpc-stickle) from the end of class
+- [Ch. 20: High-Performance Computing with Talapas](../book/chapters/20-hpc-talapas.html) - including the [DESeq2 worked example](../book/chapters/20-hpc-talapas.html#sec-hpc-stickle) from the take-home finale
 - [Ch. 21: Parallel Computing in R](../book/chapters/21-parallel-computing.html)
 - *Reference:* [App. I: SLURM Command Reference](../book/chapters/appendix-I-slurm.html)
 
@@ -33,10 +33,11 @@ The course book goes deeper on everything in this lecture. Read before or after 
 
 - Basics of working with Talapas
 - The SLURM job scheduler
-- Software on the cluster: modules, with the conda environments you built in the last hour (L09) on top
+- Software on the cluster:
+- Modules, with the conda environments you built in the last hour (L09) on top
 - Monitoring your jobs
 - Running R (`Rscript`) and Python (`python3`) scripts as batch jobs
-- **The finale**: a complete differential-expression analysis of the stickleback RNA-seq data with **DESeq2**, run through SLURM - every tool from this course in one pipeline
+- A complete differential-expression analysis of the stickleback RNA-seq data with **DESeq2**, run through SLURM - the **take-home finale** at the end of this deck
 
 # Talapas and High Performance Computing
 
@@ -55,32 +56,38 @@ The course book goes deeper on everything in this lecture. Read before or after 
 - 89 GPUs (including A100, H100, V100)
 - 3+ Petabytes of storage
 
+::: callout-note
+- **Access** = your Duck ID + membership in a **PIRG** (Principal Investigator Research Group)
+
+- Every job bills to a PIRG, and you can be a member of multiple PIRGs
+:::
+
 ## Talapas Architecture
 
-![](../images/Lec08_img001.svg){fig-align="center" width="95%"}
+![](../images/Lec08_img001.svg){fig-align="center" width="70%"}
 
-## Login Nodes vs Compute Nodes
+## Talapas Architecture
 
-### Login Nodes (Head Nodes)
+::: incremental
+- **Login nodes**:
 
-- Where you land when you SSH into Talapas
-- For **light tasks only**: file management, editing, job submission
-- Shared by all users - be considerate!
-- Heavy processes will be killed
+  - where SSH lands you - **light tasks only** (files, editing, job submission)
 
-### Compute Nodes
+  - shared by everyone, and heavy processes get killed
 
-- Where your actual work runs
-- Accessed through the SLURM scheduler
-- Different types for different needs:
-  - Standard CPU nodes
-  - GPU nodes
-  - High-memory ("fat") nodes
+- **Compute nodes**:
+
+  - where the work actually runs
+
+  - reached only through the **SLURM scheduler**
+
+  - standard CPU, GPU, and high-memory ("fat") flavors
+:::
 
 ## The hardware menu - nodes and their queues
 
 | You need | The nodes | Partition (queue) | Time limit |
-|---|---|---|---|
+|------------------|------------------|------------------|------------------|
 | Ordinary CPUs | 43 nodes, 128 cores + 512 GB each | `compute` / `computelong` | 1 day / 14 days |
 | A GPU | 24 GPU nodes (52 NVIDIA A100s) | `gpu` / `gpulong` | 1 day / 14 days |
 | Lots of memory | "fat" nodes, up to 4 TB | `memory` / `memorylong` | 1 day / 14 days |
@@ -89,25 +96,11 @@ The course book goes deeper on everything in this lecture. Read before or after 
 ::: incremental
 - `compute` is the default choice - everything we do today fits there
 - GPU work adds two directives (`--partition=gpu --gres=gpu:1`) plus a CUDA module - full recipe in [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-gpu-jobs) when you need it
-- Labs can buy **condo** nodes they get priority on (~166 more CPU nodes plus V100/A100/H100 GPUs); `sinfo` on Talapas lists every partition, including your lab's
+- Labs can buy **condo** nodes they get priority on (\~166 more CPU nodes plus V100/A100/H100 GPUs); you'll list every partition yourself with `sinfo` in a few slides
 - Numbers from [RACS](https://racs.uoregon.edu/services); the [Knowledge Base](https://uoracs.github.io/talapas2-knowledge-base/) has the current list
 :::
 
-## Getting Access to Talapas
-
-### Step 1: Join or Create a PIRG
-
-- **PIRG** = Principal Investigator Research Group
-- Contact your PI to be added to their PIRG
-- Or contact RACS to create a new PIRG
-
-### Step 2: Request Access
-
-- Visit [racs.uoregon.edu/request-access](https://racs.uoregon.edu/request-access)
-- Your username = your Duck ID
-- Your password = your UO password
-
-## Logging Into Talapas - web browser
+## Logging Into Talapas - Open on Demand
 
 [ondemand.talapas.uoregon.edu](https://ondemand.talapas.uoregon.edu)
 
@@ -128,7 +121,7 @@ The course book goes deeper on everything in this lecture. Read before or after 
 
 ## Logging Into Talapas - command line
 
-### From a terminal (macOS, Ubuntu/WSL, VS Code, Positron):
+### From a terminal
 
 ``` bash
 # Through the load balancer - works from anywhere (expect a Duo prompt)
@@ -143,25 +136,77 @@ ssh yourduckid@login3.talapas.uoregon.edu
 ssh yourduckid@login4.talapas.uoregon.edu
 ```
 
-### From Windows:
-
-- Use the Ubuntu (WSL) terminal
-- Or VS Code / Positron with the Remote-SSH extension
-
 ::: callout-note
-The Knowledge Base says the UO VPN is **recommended, not required**. Off campus without the VPN: SSH to the load balancer `login.talapas.uoregon.edu` and answer the Duo two-step prompts.
+- The Knowledge Base says the UO VPN is **recommended, not required**.
+
+- Off campus without the VPN: SSH to the load balancer `login.talapas.uoregon.edu` and answer the Duo two-step prompts.
+
+- **Skip the password**: the same ed25519 SSH key you made for GitHub in Week 8 works here - `ssh-copy-id yourduckid@login.talapas.uoregon.edu` puts it on Talapas once, and later logins go straight to Duo.
 :::
 
-::: callout-tip
-**Skip the password**: the same ed25519 SSH key you made for GitHub in Week 8 works here - `ssh-copy-id yourduckid@login.talapas.uoregon.edu` puts it on Talapas once, and later logins go straight to Duo.
+## The remote toolkit - `ssh` and `scp`
+
+Two commands, one address format - run **from your laptop's terminal**:
+
+``` bash
+# ssh: open a shell THERE
+
+ssh yourduckid@login.talapas.uoregon.edu
+
+# scp: copy files there and back - an ssh-powered cp, always source -> destination
+
+scp environment.yml yourduckid@login.talapas.uoregon.edu:~/          # push up to Talapas
+scp yourduckid@login.talapas.uoregon.edu:~/results/plot.svg .        # pull down from Talapas
+scp -r results/ yourduckid@login.talapas.uoregon.edu:~/backup/       # push or pull whole folders
+```
+
+::: incremental
+- The `:` marks the remote side of the copy: everything after `user@host:` is a path **on Talapas** (`~/` = your Talapas home)
+- Always run `scp` **from the laptop**: your laptop can reach Talapas, but Talapas can't reach your laptop
+- Same SSH key and Duo as logging in - nothing new to set up
+- Point-and-click alternative: OnDemand's file browser has upload/download buttons; *code* should travel by `git` instead (Week 8)
 :::
 
-## Connecting VS Code to Talapas (Remote-SSH)
+## Look around - the cluster's resources and software
 
-![](../images/Lec08_img002.svg){fig-align="center" width="100%"}
+Right after you land on a login node:
 
-::: callout-tip
-With **Remote - SSH**, VS Code (or Positron) runs its editor on your laptop while the files, terminal, and code live on Talapas - it feels just like working locally.
+``` bash
+# The hardware: every partition, its nodes, and their state
+
+sinfo                     # all partitions - the hardware menu, live
+sinfo -p compute -l       # one partition in detail: nodes, cores, memory, time limit
+
+# The software: everything already installed centrally
+
+module avail              # the full catalog (long! space to page, q to quit)
+module spider R           # search for one tool and list its versions
+module spider python    # python3 modules, plus miniconda3 for conda
+```
+
+::: incremental
+- `sinfo` is the live version of the hardware-menu slide:
+  - every partition you can submit to, and how many of its nodes are idle, allocated, or down
+  - including any **condo** partitions your lab owns
+- `module avail` / `module spider` answer "is it already installed?"
+- Both commands just *read* - not doing compute - exactly the light work login nodes are for
+:::
+
+## Three ways to get software onto Talapas
+
+| Layer | What it is | Best for |
+|------------------------|------------------------|------------------------|
+| **Lmod modules** | centrally installed software: `module load` | compilers, CUDA, R and Python themselves, common tools |
+| **Per-user environments** | a conda env / `venv`, or an R library pinned with `renv` | *your* project's packages, at exact versions |
+| **Containers (Apptainer)** | one image file holding an entire OS + software stack | reproducing published pipelines; moving between clusters |
+
+::: incremental
+- Most real projects use the first **two together**:
+  - `module load` the interpreter, then activate your own environment on top
+  - L09 was devoted to that using environments
+- Modules are read-only and their versions change over time - that is *why* you keep your own environment on top
+- Containers are the strongest reproducibility guarantee; we won't need them in this course - see [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-software-layers)
+- Today we lean on the **modules** and in the finale we layer a conda environment on top exactly as you practiced in the last hour
 :::
 
 ## Storage on Talapas
@@ -177,17 +222,9 @@ With **Remote - SSH**, VS Code (or Positron) runs its editor on your laptop whil
 | `/projects/PIRG/shared` | Shared                | Files shared with group     |
 | `/tmp`                  | Local to node         | Temporary scratch space     |
 
-## Important Notes:
-
-- **Data is NOT automatically backed up!**
-- Use `/projects` for large files
-- Clean up when done
-
-``` bash
-# Check your storage usage
-df -h ~
-du -sh /projects/bioe610/yourduckid
-```
+::: callout-warning
+- **Data is NOT automatically backed up! and** keep large files in `/projects`,
+:::
 
 ## What is SLURM?
 
@@ -196,126 +233,55 @@ du -sh /projects/bioe610/yourduckid
 - Allocates resources fairly among users
 - Ensures efficient cluster utilization
 
-![](../images/Lec08_img004.svg){fig-align="center" width="95%"}
-
 ### Key Concepts:
 
 - **Jobs**: Units of work you submit
 - **Partitions**: Queues with different properties
 - **Accounts**: Your PIRG for resource tracking
 
-## Essential SLURM Commands
+## What is SLURM?
 
-``` bash
-# Submit a batch job
+![](../images/Lec08_img004.svg){fig-align="center" width="95%"}
 
-sbatch myscript.sh
+::: callout-tip
+- Can run SLURM in **interactive mode** or **batch mode**
 
-# Check your jobs in the queue
+- **The mental model**: a batch script is a *reservation request stapled to a to-do list*.
 
-squeue -u $USER
-
-# Check all jobs on a partition
-
-squeue -p compute
-
-# Cancel a job
-
-scancel JOBID
-
-# Get detailed job info
-
-scontrol show job JOBID
-
-# Check job history and resource usage
-
-sacct -j JOBID --format=JobID,Elapsed,MaxRSS
-
-# View partition information
-
-sinfo -p compute
-```
+- SLURM finds a free node that fits the reservation, runs your list there, and leaves you a log file.
+:::
 
 ## Interactive Jobs
 
-### For testing and development:
+### 
 
 ``` bash
 # Start an interactive session
 
-srun --pty --partition=interactive --account=bioe610 \
-     --time=2:00:00 --cpus-per-task=4 --mem=8G /bin/bash
-```
+srun --pty --partition=interactive --account=your_pirg --time=2:00:00 --cpus-per-task=4 --mem=8G /bin/bash
 
-\
-\
+# ... work on the compute node ...
 
-### When to use interactive jobs:
+# Leave it when you're done (or Ctrl-D): the job ends, the node is released
+exit
 
-- Testing your workflow before batch submission
-- Debugging code
-- Quick data exploration
-- Running GUI applications
-
-**Note**: Your prompt will change from `login1` to something like `n049`
-
-## Writing a SLURM Batch Script
-
-A batch script is a **shell script** with `#SBATCH` directives on top. The last line is the same command you would type on your laptop.
-
-``` bash
-#!/bin/bash
-#SBATCH --job-name=my_analysis      # Job name
-#SBATCH --partition=compute         # Partition (queue)
-#SBATCH --account=bioe610           # Your PIRG (ours: the class PIRG)
-#SBATCH --output=output_%j.log      # Standard output (%j = job ID)
-#SBATCH --error=error_%j.log        # Standard error
-#SBATCH --time=04:00:00             # Time limit (HH:MM:SS)
-#SBATCH --nodes=1                   # Number of nodes
-#SBATCH --ntasks-per-node=1         # Tasks per node
-#SBATCH --cpus-per-task=4           # CPUs per task
-#SBATCH --mem=16G                   # Memory per node
-
-# Load required modules
-
-module load R/4.3.3
-
-# Run your program
-
-Rscript my_analysis.R
+squeue -u $USER      # back on the login node - confirm the job is gone
 ```
 
 ::: incremental
-- The **Python version differs by two lines**: `module load miniconda3/20240410` + `conda activate my_env` (your L09 environment), then `python3 my_analysis.py`
-- Mixing R *and* Python in one job - a real two-language pipeline - is written out in [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-hpc-mixed-language)
-- Every `#SBATCH` directive is a resource request; [App. I](../book/chapters/appendix-I-slurm.html) is the full reference card
+- Same resource flags as a batch script; `--pty ... /bin/bash` means "give me a **live shell on a compute node**"
+- Your prompt tells you where you are: `login1` → `n049` when the session starts, and back to `login1` after `exit`
+- The session also ends on its own when `--time` runs out - **save your work as you go**
+- `exit` early frees the node for others (you hold the reservation the whole time you're idle)
+- Stuck or orphaned session? From another terminal: `scancel JOBID` kills it like any other job
+- Rule of thumb: **interactive to test, batch to produce** - debug here, then paste the same commands into your batch script
 :::
 
-## Three ways to get software onto Talapas
+## Using software modules (LMOD)
 
-| Layer | What it is | Best for |
-|------------------------|------------------------|------------------------|
-| **Lmod modules** | centrally installed software: `module load` | compilers, CUDA, R and Python themselves, common tools |
-| **Per-user environments** | a conda env / `venv`, or an R library pinned with `renv` | *your* project's packages, at exact versions |
-| **Containers (Apptainer)** | one image file holding an entire OS + software stack | reproducing published pipelines; moving between clusters |
-
-::: incremental
-- Most real projects use the first **two together**: `module load` the interpreter, then activate your own environment on top - the last hour (L09) was devoted to exactly that
-- Modules are read-only and their versions change over time - that is *why* you keep your own environment on top
-- Containers are the strongest reproducibility guarantee; we won't need them in this course - see [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-software-layers)
-- Today we lean on the **modules**; in the finale we layer a conda environment on top exactly as you practiced in the last hour
-:::
-
-## Talapas Uses Software Modules (LMOD)
+You're on a compute node, in a live session - and you found the software earlier with `module avail` / `module spider`. Now load it:
 
 ``` bash
-# List all available modules
-module avail
-
-# Search for specific software
-module spider R
-module spider python          # python3/3.x.y modules, plus miniconda3 for conda environments
-
 # Load a module
 module load R/4.3.3
 module load miniconda3/20240410
@@ -334,90 +300,130 @@ module purge
 In your batch scripts, always load modules after the SBATCH directives!
 :::
 
-::: notes
-Presenter check, morning of class: run `module avail` on Talapas and confirm the pins used throughout this deck still exist - `miniconda3/20240410` and `R/4.3.3`. If either has moved, update the slides and the Week 10 example files together.
-:::
-
-## Monitoring Your Jobs
+## Rebuild your environment on the cluster
 
 ``` bash
-# Check job status
+# from your LAPTOP: send the record file up (or use OnDemand's upload button)
 
-squeue -u $USER
+scp environment.yml yourduckid@login.talapas.uoregon.edu:~/
 
-# Detailed job information
+# back in your interactive session on Talapas:
 
-scontrol show job JOBID
-
-# After job completes - see resource usage
-
-sacct -j JOBID --format=JobID,JobName,Elapsed,MaxRSS,State
-```
-
-\
-\
-
-### Common Status Codes:
-
-| Code | Meaning           |
-|------|-------------------|
-| PD   | Pending (waiting) |
-| R    | Running           |
-| CG   | Completing        |
-| CD   | Completed         |
-| F    | Failed            |
-
-## Using all those cores: a taste of parallel R
-
-::: incremental
-- A Talapas node has dozens of cores, but a plain R (or Python) script runs on **one** of them
-- Many analyses are **embarrassingly parallel** - the same independent computation repeated many times: bootstraps, per-gene models, simulations, one-file-per-sample processing
-- The `future`/`furrr` packages make parallel R nearly drop-in - today's second reading, [Ch. 21](../book/chapters/21-parallel-computing.html)
-:::
-
-``` r
-library(furrr)
-plan(multisession, workers = 8)              # start 8 R workers
-
-results <- future_map(gene_list, fit_model)  # parallel drop-in for map()
+module load miniconda3/20240410       # conda itself comes from the module system
+conda env create -f environment.yml   # rebuild from the record file you exported in L09
+conda activate rnaseq
+python3 -c "import pandas; print(pandas.__version__)"   # smoke test: it travels!
 ```
 
 ::: incremental
-- Match workers to your SLURM request: `#SBATCH --cpus-per-task=8` → `workers = 8`
-- Only worth it when each task takes real time - starting workers has overhead; everything else today (batch scripts, modules, storage) stays exactly the same
+- **The two layers, together**:
+  - `module load` supplies conda
+  - your recorded environment supplies the exact packages at exact versions
+- The `environment.yml` is the *same file* you exported on your laptop
+  - today it travels by `scp`
+  - in the finale it arrives by being committed to your GitHub repo and `git clone`d
+- The finale's Step 2 is exactly this, with `environment_deseq2.yml`
 :::
 
-## Best Practices for Talapas
+# Batch jobs - handing work to the scheduler
+
+## 
+
+![](../images/Lec10_img001.svg){fig-align="center" width="92%"}
+
+::: incremental
+- An ordinary **shell script** with a **resource request stapled on top**: SLURM reads the top half when you submit; a compute node runs the bottom half when a slot opens
+- It doesn't replace your analysis scripts - it **wraps** them: load the software, activate the environment, then the *same* `Rscript` / `python3` command you would type by hand
+- That's why interactive testing transfers exactly: the batch script is pure logistics around an unchanged analysis script
+:::
+
+## Writing a SLURM Batch Script
+
+A batch script is a **shell script** with `#SBATCH` directives on top. The last line is the same command you would type on your laptop.
+
+``` bash
+#!/bin/bash
+# ----- The reservation: every #SBATCH line is a resource request -----
+#SBATCH --job-name=my_analysis      # Job name
+#SBATCH --partition=compute         # Partition (queue)
+#SBATCH --account=your_pirg         # Your PIRG - who to bill
+#SBATCH --output=output_%j.log      # Standard output (%j = job ID)
+#SBATCH --error=error_%j.log        # Standard error
+#SBATCH --time=04:00:00             # Time limit (HH:MM:SS)
+#SBATCH --nodes=1                   # Number of nodes
+#SBATCH --ntasks-per-node=1         # Tasks per node
+#SBATCH --cpus-per-task=4           # CPUs per task
+#SBATCH --mem=16G                   # Memory per node
+
+# ----- The work: the same commands you would type at the prompt -----
+module load R/4.3.3                 # a batch job starts with a clean shell
+
+Rscript my_analysis.R
+```
+
+::: incremental
+- **Two halves**: the *reservation* is read by SLURM when you submit; the *work* runs later, on whichever compute node fits it
+- The **Python version differs by two lines**: `module load miniconda3/20240410` + `conda activate my_env` (your L09 environment), then `python3 my_analysis.py`
+- Mixing R *and* Python in one job - a real two-language pipeline - is written out in [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-hpc-mixed-language)
+- Every `#SBATCH` directive is a resource request; [App. I](../book/chapters/appendix-I-slurm.html) is the full reference card
+- Both versions are downloadable fill-in-the-blank templates on the [Examples page (Week 10)](../Examples.qmd#week-10)
+:::
+
+## The job lifecycle - submit, watch, cancel, autopsy
+
+``` bash
+sbatch myscript.sbatch     # submit: returns a job ID (and your prompt) immediately
+squeue -u $USER            # watch:  PD (pending) -> R (running) -> gone (finished)
+scancel JOBID              # cancel: spotted a bug, changed your mind
+scontrol show job JOBID    # inspect: the job exactly as SLURM sees it
+sacct -j JOBID --format=JobID,JobName,Elapsed,MaxRSS,State    # afterwards: what happened?
+seff JOBID                 # afterwards: what did it ACTUALLY use?
+```
+
+::: incremental
+- Each command answers one question: *is it in? is it running? what happened?* - and `squeue`'s **reason column** explains a stubborn `PD` (a wrong `--account` or `--partition` is the classic)
+- A batch job has **no screen**: everything it prints lands in the `--output` / `--error` log files
+- **`seff` closes the loop**: if it reports 1.2 GB used, request 2G next time, not 16G - honestly sized jobs schedule sooner
+- Status codes you'll meet: `PD` pending · `R` running · `CD` completed · `F` failed (read the `--error` log first)
+:::
+
+## Connecting VS Code to Talapas (Remote-SSH)
+
+Everything so far was plain SSH; day to day, this is the comfortable way to live on the cluster:
+
+![](../images/Lec08_img002.svg){fig-align="center" width="100%"}
+
+::: callout-tip
+With **Remote - SSH**, VS Code (or Positron) runs its editor on your laptop while the files, terminal, and code live on Talapas - it feels just like working locally.
+:::
+
+## Best practices - and where to get help
 
 ### Do:
 
-- Request only resources you need
-- Test with small datasets first
-- Use `--time` conservatively
-- Clean up old files regularly
-- Use `/projects` for large data
+- Request only the resources you need - honest jobs start sooner
+- Test with small datasets first; keep `--time` conservative
+- Use `/projects` for large data, and clean up old files regularly
 
 ### Don't:
 
 - Run heavy computation on login nodes
 - Leave jobs running indefinitely
-- Store sensitive data without encryption
 - Forget to acknowledge RACS in publications
 
-## Getting Help with Talapas
+::: callout-note
+**Help**: the [Knowledge Base](https://uoracs.github.io/talapas2-knowledge-base/) · the [RACS service desk](https://hpcrcf.atlassian.net/servicedesk/customer/portal/1) · racs\@uoregon.edu · office hours Wednesdays 1-3pm, Knight Library Dream Lab 122E
+:::
 
-### Resources:
+::: notes
+Standard acknowledgment text for papers: "The authors acknowledge Research Advanced Computing Services (RACS) at the University of Oregon for providing computing resources that have contributed to the research results reported within this publication."
+:::
 
-- Documentation: [uoracs.github.io/talapas2-knowledge-base](https://uoracs.github.io/talapas2-knowledge-base/)
-- Service Desk: [hpcrcf.atlassian.net/servicedesk](https://hpcrcf.atlassian.net/servicedesk/customer/portal/1)
-- Email: racs\@uoregon.edu
-- Office Hours: Knight Library, Dream Lab 122E (Wednesdays 1-3pm)
+# A real differential gene expression analysis through SLURM
 
-### Acknowledgment Text:
-
-> "The authors acknowledge Research Advanced Computing Services (RACS) at the University of Oregon for providing computing resources that have contributed to the research results reported within this publication."
-
-# Finale: a real analysis through SLURM, end to end
+::: callout-important
+**This section is take-home.** We won't walk it in class, so it is written to stand on its own: every command is on these slides, the three files are downloadable from the [Examples page (Week 10)](../Examples.qmd#week-10), and [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-hpc-stickle) narrates every step. You'll need a PIRG for `--account` - a **class PIRG is being set up**; watch for the announcement, and we'll also run this together in a follow-up session.
+:::
 
 ## The question: does the microbiome change gene expression?
 
@@ -426,20 +432,7 @@ results <- future_map(gene_list, fit_model)  # parallel drop-in for map()
 - The biological question: **which genes respond to the microbiota treatment?**
 - That is **differential expression (DE)** - the single most common bulk RNA-seq analysis
 - The field-standard tool is **DESeq2**, an R package from Bioconductor
-- The plan uses every piece of today, in order:
-  1. put the project and data on Talapas
-  2. build the software environment from its record file (the whole first hour)
-  3. an R script that runs DESeq2
-  4. a SLURM script that runs the R script on a compute node
-  5. submit it, monitor it, read the results
-:::
-
-::: callout-note
-All three files - `environment_deseq2.yml`, `deseq2_stickle.R`, `run_deseq2.sbatch` - are on the [Examples page (Week 10)](../Examples.qmd#week-10), and the whole walkthrough is written out in [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-hpc-stickle).
-:::
-
-::: callout-tip
-**Demo plan**: I'll submit this job live right now, before we walk through the files - it takes about two minutes to run, so by the time we reach Step 5 the log will be waiting for us.
+- The plan uses **every piece of today, in order** - the map is two slides ahead
 :::
 
 ## Why DESeq2? What it does that a t-test doesn't
@@ -453,24 +446,56 @@ All three files - `environment_deseq2.yml`, `deseq2_stickle.R`, `run_deseq2.sbat
 - You could code all of this yourself - the point of Bioconductor is that a thousand experts already did, and the environment file pins *which version* you used
 :::
 
+## The map - one job, end to end
+
+``` text
+your GitHub repo (Week 8)                your laptop
+        | git clone                           | scp
+        v                                     v
+  ~/comptools/   scripts  +  environment_deseq2.yml  +  data/Stickle_RNAseq.tsv   [Step 1]
+        |
+        |   module load miniconda3  ->  conda env create -f environment_deseq2.yml
+        v                                                                         [Step 2]
+  the (deseq2) environment
+        |
+        |   sbatch scripts/run_deseq2.sbatch      (a reservation + one science line)
+        v                                                                         [Steps 3-4]
+  SLURM queue  ->  a compute node runs:  Rscript deseq2_stickle.R
+        |
+        v                                                                         [Steps 5-6]
+  logs/deseq2_<jobid>.out   +   results/ table and MA plot   ->   your Quarto report
+```
+
+::: callout-note
+All three files - `environment_deseq2.yml`, `deseq2_stickle.R`, `run_deseq2.sbatch` - are on the [Examples page (Week 10)](../Examples.qmd#week-10), and the whole walkthrough is written out in [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-hpc-stickle).
+:::
+
+::: callout-tip
+**Working through this on your own**: do the steps in order - Steps 1-4 are mostly typing, the job itself runs in about two minutes, and the log will be waiting for you at Step 5. If anything fails, the warning on Step 5 covers the three usual suspects.
+:::
+
 ## Step 1 - put the project on Talapas
 
 ``` bash
 ssh yourduckid@login.talapas.uoregon.edu      # land on a login node
 
-mkdir -p ~/comptools/{data,scripts,results,logs}   # same skeleton as your laptop
+# scripts and environment file arrive the honest way - from your repo (Week 8!)
+git clone https://github.com/yourname/comptools-project.git comptools
+cd comptools
+mkdir -p data results logs      # the pieces that aren't committed - same skeleton as your laptop
 
 # from your LAPTOP: copy the data up (or use OnDemand's upload button)
 scp Stickle_RNAseq.tsv yourduckid@login.talapas.uoregon.edu:~/comptools/data/
-
-# scripts and environment file arrive the honest way - from your repo (Week 8!)
-git clone https://github.com/yourname/comptools-project.git
 ```
 
 ::: incremental
 - **What's happening**: the login node is your staging area - light work only; the actual analysis will run elsewhere
 - **Why it works**: every compute node sees the *same* filesystem, so files you put here are already where the job needs them
 - **Why the same skeleton as your laptop**: relative paths (`data/...`, `results/...`) keep working, so the scripts need no editing at all
+:::
+
+::: callout-note
+**Don't have these files in a repo yet?** Download the three files from the [Examples page (Week 10)](../Examples.qmd#week-10) and `scp` them up: the `.R` and `.sbatch` into `~/comptools/scripts/`, the `.yml` into `~/comptools/`. Committing them to your repo first is the better habit, though.
 :::
 
 ## Step 2 - rebuild the environment from its record
@@ -502,6 +527,7 @@ R -q -e 'library(DESeq2)'                # smoke test: does it load?
 ::: incremental
 - **Why conda, not `install.packages()`**: DESeq2 pulls in \~150 dependencies, many compiled - bioconda ships them pre-built, resolved, and *recorded*
 - **Why the record file**: anyone (including you, next year) can rebuild this exact toolchain from 10 lines of text - that's the methods section of your paper
+- **Why the smoke test**: prove the environment works on the login node in *seconds* - not minutes later, inside a queued batch job, via an error log
 :::
 
 ## Step 3 - the R script: get the counts into shape
@@ -512,8 +538,9 @@ R -q -e 'library(DESeq2)'                # smoke test: does it load?
 library(readr); library(dplyr); library(tibble)
 library(DESeq2)
 
-args <- commandArgs(trailingOnly = TRUE)   # c("data/Stickle_RNAseq.tsv", "results")
-raw  <- read_tsv(args[1], show_col_types = FALSE)
+args   <- commandArgs(trailingOnly = TRUE)   # c("data/Stickle_RNAseq.tsv", "results")
+raw    <- read_tsv(args[1], show_col_types = FALSE)
+outdir <- args[2]
 
 # DESeq2 wants a matrix of genes (rows) x samples (columns) - our table is
 # fish-in-rows, so select the count columns and TRANSPOSE
@@ -545,7 +572,7 @@ dds <- DESeq(dds)    # size factors + dispersions + GLM fits + Wald tests
 res <- results(dds, contrast = c("Microbiota", "mono", "conventional"))
 
 res_tbl <- as_tibble(res, rownames = "gene") |> arrange(padj)
-write_tsv(res_tbl, file.path(args[2], "deseq2_microbiota_results.tsv"))
+write_tsv(res_tbl, file.path(outdir, "deseq2_microbiota_results.tsv"))
 cat("Genes at padj < 0.05:", sum(res_tbl$padj < 0.05, na.rm = TRUE), "\n")
 ```
 
@@ -562,7 +589,7 @@ cat("Genes at padj < 0.05:", sum(res_tbl$padj < 0.05, na.rm = TRUE), "\n")
 ``` bash
 #!/bin/bash
 #SBATCH --job-name=deseq2_stickle   # what you'll see in squeue
-#SBATCH --account=bioe610           # the class PIRG - who to bill
+#SBATCH --account=your_pirg         # your PIRG - who to bill
 #SBATCH --partition=compute         # the default CPU queue is plenty
 #SBATCH --time=00:30:00             # it needs ~2 min; modest asks start sooner
 #SBATCH --cpus-per-task=1           # 600 genes on one core: fine
@@ -580,7 +607,7 @@ Rscript scripts/deseq2_stickle.R data/Stickle_RNAseq.tsv results
 ```
 
 ::: incremental
-- **The directives are a resource request**, not a wish: honestly sized jobs schedule sooner and `seff` will tell us afterwards how honest we were
+- **The directives are a resource request**, not a wish: honestly sized jobs schedule sooner, and `seff` will tell you afterwards how honest you were
 - **The last line is the only "science"** - identical to what you'd type on your laptop; everything above it is logistics
 :::
 
@@ -619,14 +646,14 @@ Gene369  527.3     -2.19           0.13   -17.4  1.1e-67   2.2e-65
 ```
 
 | Column | Meaning |
-|---|---|
+|------------------------------------|------------------------------------|
 | `baseMean` | average normalized expression across all 80 fish |
 | `log2FoldChange` | effect size: log~2~(mono / conventional) - positive = up in mono |
 | `lfcSE`, `stat` | the estimate's standard error, and the Wald statistic |
 | `pvalue`, `padj` | raw and BH-adjusted p-value - **filter on `padj`** |
 
 ::: incremental
-- In this run, **435 of 600 genes** came out at `padj` < 0.05 - the microbiota reshapes a large share of this transcriptome - and the top gene is \~600-fold higher ($2^{9.3}$) in mono-associated fish
+- In this run, **435 of 600 genes** came out at `padj` \< 0.05 - the microbiota reshapes a large share of this transcriptome - and the top gene is \~600-fold higher ($2^{9.3}$) in mono-associated fish
 :::
 
 ## Step 6 - the picture: 600 genes at one glance
@@ -634,7 +661,7 @@ Gene369  527.3     -2.19           0.13   -17.4  1.1e-67   2.2e-65
 ::: panel-tabset
 ### Figure
 
-![**Microbiota effect on gene expression.** MA plot from the Talapas run: each point is one of the 600 genes, placed by mean normalized expression (x, log scale) and log~2~ fold change for mono vs. conventional (y); genes significant at padj < 0.05 are in red.](../images/Chap20_deseq2_MA.svg){fig-align="center" width="75%"}
+![**Microbiota effect on gene expression.** MA plot from the Talapas run: each point is one of the 600 genes, placed by mean normalized expression (x, log scale) and log~2~ fold change for mono vs. conventional (y); genes significant at padj \< 0.05 are in red.](../images/Chap20_deseq2_MA.svg){fig-align="center" width="75%"}
 
 ### R
 
@@ -664,11 +691,20 @@ ggsave(file.path(outdir, "deseq2_MA_plot.svg"), ma, width = 7, height = 5)
 - **This is the template for your term project** - same skeleton, your data, your question
 :::
 
+## Your turn
+
+1.  **This week**: work through the take-home finale end to end - the three files are on the [Examples page (Week 10)](../Examples.qmd#week-10), and [Ex 10](../Exercise_Folder/Exercises_Week10.qmd) walks you up to it step by step
+2.  **Your own first job**: start from `template_R.sbatch` or `template_python.sbatch` (same page) - swap in your script, your environment, and your PIRG, then right-size the requests with `seff`
+3.  **For your term project** (due **Friday, December 11**): the Talapas leg is this same pattern with your own data, your own environment, and your own question
+
+::: callout-note
+**HW2 is due today.**
+:::
+
 ## Summary - and the whole course in one slide
 
 - **Talapas** is the same shell, the same scripts, the same environments - just a much bigger computer with a queue in front of it
-- The full arc of this course, and of today's finale: shell pipelines → R/Python scripts → data frames and figures → Quarto documents → a published GitHub repository → environments that travel → DESeq2 through SLURM at scale
+- The full arc of this course, and of the take-home finale: shell pipelines → R/Python scripts → data frames and figures → Quarto documents → a published GitHub repository → environments that travel → DESeq2 through SLURM at scale
 - Every tool here is free, open, and the daily standard in computational science - you now speak the language
-- Rerun the DESeq2 walkthrough yourself this week: the three files are on the [Examples page (Week 10)](../Examples.qmd#week-10), and [Ex 10](../Exercise_Folder/Exercises_Week10.qmd) walks you up to it step by step
-- **HW2 is due today**; final projects are due **Friday, December 11** - the Talapas leg of your term project is this same pattern with your own data
-- The class PIRG (`bioe610`) is for this course; for work after the term, join your lab's PIRG (or ask RACS about creating one) - everything else you learned today transfers unchanged
+- A node has dozens of cores, but your script uses **one** unless the code asks for more - [Ch. 21](../book/chapters/21-parallel-computing.html)'s `furrr` pattern makes parallel R nearly drop-in when you need it
+- Every job bills to a **PIRG**: join your lab's (or ask RACS about creating one) - everything you learned today transfers unchanged

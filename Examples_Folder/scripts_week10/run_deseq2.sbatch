@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=deseq2_stickle   # what you'll see in squeue
-#SBATCH --account=bioe610           # the class PIRG - who to bill
+#SBATCH --account=your_pirg         # your PIRG - who to bill
 #SBATCH --partition=compute         # the default CPU queue is plenty
 #SBATCH --time=00:30:00             # it needs ~2 min; modest asks start sooner
 #SBATCH --cpus-per-task=1           # 600 genes on one core: fine
