@@ -25,75 +25,47 @@ set.seed(2026)
 
 The course book goes deeper on everything in this lecture. Read before or after class:
 
--   [Ch. 12, Virtual Environments](../book/chapters/12-python-programming.html#sec-py-venv)
--   Ch. 20: [The Three Software Layers](../book/chapters/20-hpc-talapas.html#sec-software-layers) · [Conda in Depth](../book/chapters/20-hpc-talapas.html#sec-conda-in-depth) · [The Environment-Tool Ecosystem](../book/chapters/20-hpc-talapas.html#sec-env-ecosystem)
--   *Preview for the second hour (L10):* [Ch. 20: High-Performance Computing with Talapas](../book/chapters/20-hpc-talapas.html)
+- [Ch. 12, Virtual Environments](../book/chapters/12-python-programming.html#sec-py-venv)
+- Ch. 20: [The Three Software Layers](../book/chapters/20-hpc-talapas.html#sec-software-layers) · [Conda in Depth](../book/chapters/20-hpc-talapas.html#sec-conda-in-depth) · [The Environment-Tool Ecosystem](../book/chapters/20-hpc-talapas.html#sec-env-ecosystem)
+- *Preview for the second hour (L10):* [Ch. 20: High-Performance Computing with Talapas](../book/chapters/20-hpc-talapas.html)
 
 ## Goals for today
 
--   Why every project needs its own software toolbox - "dependency hell" and the reproducibility payoff
--   The three tools: `venv` (Python), `conda` (anything), `renv` (R) - and the record file each one leaves
--   `conda` in depth: channels, Miniforge, `environment.yml`
--   The laptop-cluster loop: build at home, rebuild on Talapas, use inside a batch job
--   A word on containers - the strongest guarantee of all
-
-# Environments: giving every project its own toolbox
+- Why every project needs its own software toolbox
+  - "dependency hell"
+  - reproducibility payoff
+- The three tools:
+  - `conda` (anything)
+  - `venv` (Python)
+  - `renv` (R)
+- `conda` in depth
+  - channels
+  - Miniforge
+  - `environment.yml`
 
 ## Why environments?
 
 ::: incremental
-- By default your computer has **one** R and **one** Python - and every project installs packages into it
-- Project A needs pandas 2.2; reproducing last year's analysis needs pandas 1.5. Upgrade for one and you silently break the other - "**dependency hell**"
-- From the bootcamp: "which Python did that install go into?" is the #1 Python headache
+- By default your computer has **one** R and **one** Python and every project installs packages into it
+- Project A needs pandas 2.2 but reproducing last year's analysis needs pandas 1.5.
+- Upgrade for one and you silently break the other - "**dependency hell**"
 - An **environment** is an isolated set of packages (and an interpreter) for **one project**
-- Three payoffs:
-  - projects cannot break each other
-  - you can **record** exactly which versions produced a result
-  - a collaborator - or Talapas - can **rebuild** the same setup from that record
 :::
-
-## The problem, in one picture
 
 ![](../images/Lec09_img004.svg){fig-align="center" width="95%"}
 
-::: incremental
-- Left: both projects share one `site-packages/` - whichever pandas was installed *last* wins, and nothing warns you
-- Right: each project carries its own interpreter and packages - and a **record file** that says exactly what is inside
-:::
-
-## The three environment tools you will meet
+## Three commonly used environment tools
 
 | Tool | For | Environments live... | The record you share |
-|---|---|---|---|
+|------------------|------------------|------------------|------------------|
 | **`venv`** (+ `pip`) | Python | in the project folder (`.venv/`) | `requirements.txt` |
 | **`conda`** / `mamba` | Python *plus* compiled tools (`samtools`, even R) | centrally, by name (`conda env list`) | `environment.yml` |
 | **`renv`** | R | in the project folder | `renv.lock` |
 
 ::: incremental
-- **`venv`** is the Python default on your laptop - you have used it since the bootcamp
-- **`conda`** is the standard in bioinformatics and on **Talapas** (the cluster we meet in the second hour) - one tool for *any* software
+- **`venv`** is the Python default on your laptop
+- **`conda`** is the standard in bioinformatics and on **Talapas** - one tool for *any* software
 - **`renv`** for R projects: `renv::init()` once, `renv::snapshot()` to record, `renv::restore()` to rebuild
-- Whichever you use: **commit the record file to Git - never the environment itself**
-:::
-
-## `conda` in practice - on your own computer
-
-``` bash
-# Install once: Miniforge, from https://conda-forge.org/download/
-
-conda create -n rnaseq python=3.12 pandas matplotlib   # make a named environment - once
-conda activate rnaseq                                  # turn it on - every session
-conda install -c bioconda samtools                     # compiled genomics tools too!
-conda env export > environment.yml                     # record it, to rebuild anywhere
-conda deactivate                                       # turn it off
-```
-
-::: incremental
-- Environments are **named and central**, not per-folder: `conda env list` shows them all
-- Packages come from **channels**: `conda-forge` (general) and `bioconda` (genomics)
-- Install **Miniforge**, not Anaconda - Anaconda's default channel requires a paid license at organizations like UO; Miniforge defaults to the free `conda-forge`
-- Modern conda uses the fast **libmamba** solver by default; `mamba` is its older drop-in cousin, still seen in cluster docs
-- In a few slides the *same* `environment.yml` rebuilds this environment on Talapas - and in the second hour you will watch it happen: `conda env create -f environment.yml`
 :::
 
 ## Anaconda, Miniconda, Miniforge - which one, and why
@@ -101,56 +73,71 @@ conda deactivate                                       # turn it off
 ![](../images/Lec09_img005.svg){fig-align="center" width="100%"}
 
 ::: incremental
-- All three give you the **same `conda` command** - they differ in what comes preinstalled and which channel is the default
-- **Anaconda** = conda + 250 packages you didn't choose + a GUI + a channel that needs a **paid license** at organizations like UO
-- **Miniconda** = just the engine, but still pointed at that licensed channel
-- **Miniforge** = the same engine pointed at the free, community **conda-forge** channel - which is why it's the one you install
+- All three give you the same `conda` command - they differ in the default **channel** and how much comes pre-installed
+- Install **Miniforge**, once, from <https://conda-forge.org/download/> - minimal, free for everyone, and `conda-forge` is the default channel
+- Modern conda uses the fast **libmamba** solver by default; `mamba` is its older drop-in cousin, still seen in cluster docs
 :::
 
-## Live demo - one environment, cradle to grave
-
-Watch the prompt - it tells you where you are the whole time:
+## Step 1 - create an environment
 
 ``` bash
-conda create -n demo python=3.12 pandas    # build it
-conda activate demo                        #   prompt: (base) -> (demo)
-which python3                              # proof: inside the environment
-python3 -c "import pandas; print(pandas.__version__)"
-conda env export --from-history            # the record
-conda deactivate                           #   prompt: (demo) -> (base)
-conda env remove -n demo                   # destroy it...
-conda env create -f environment.yml        # ...and resurrect it from the record
-```
-
-::: callout-tip
-This whole lifecycle is [Ex 9](../Exercise_Folder/Exercises_Week09.qmd) - do it once yourself this week and environments will never feel mysterious again.
-:::
-
-## When conda goes wrong - the three classics
-
-::: incremental
-- **"I installed it but `import` can't find it"** - you installed into one environment and are running another. `which python3` and the `(name)` in your prompt are the diagnosis; `conda activate` is the cure
-- **Everything says `(base)`** - you never activated, so packages are piling up in conda's own default environment, recreating the one-big-Python problem. Keep `base` empty; always work in a named environment
-- **"Should I `pip install` inside a conda env?"** - sometimes you must (a package only on PyPI). Rule of thumb: **conda first, pip last**, and note pip-installed packages in `environment.yml` under a `pip:` entry so the record stays honest
-:::
-
-## `venv` in practice - the Python default
-
-``` bash
-python3 -m venv .venv               # create, once - lives INSIDE the project folder
-source .venv/bin/activate           # turn it on - every session; prompt shows (.venv)
-pip install pandas matplotlib       # installs land in the environment, nowhere else
-pip freeze > requirements.txt       # record it - the recipe a collaborator rebuilds from
-deactivate                          # turn it off
+conda create -n rnaseq python=3.12
 ```
 
 ::: incremental
-- The environment **is** the `.venv/` folder - delete the folder, the environment is gone
-- `requirements.txt` is the pip-world counterpart of `environment.yml`: `pip install -r requirements.txt` rebuilds
-- A venv *borrows* your existing Python and manages **Python packages only** - for compiled tools (`samtools`, `bwa`), you need conda
+- **One project, one environment** - create it once, named after the project
+- Environments are **named and central** - they live in conda's own folder, not in the project folder (unlike `venv` and `renv`)
+- Pin the interpreter at creation (`python=3.12`); packages can be listed here too, or added later
 :::
 
-## The record file: `environment.yml`
+## Step 2 - activate and deactivate
+
+``` bash
+conda activate rnaseq     # turn it on - every session:  (base) -> (rnaseq)
+conda deactivate          # turn it off:                 (rnaseq) -> (base)
+```
+
+::: incremental
+- Creating an environment doesn't turn it on
+  - **activating** does, in **every new terminal session**
+- **Watch the prompt** - it tells you where you are the whole time
+- `(base)` is conda's own default environment
+  - keep it empty, and always work in a named environment
+:::
+
+## Step 3 - add packages to the environment
+
+``` bash
+conda install pandas matplotlib       # from the default channel (conda-forge)
+conda install -c bioconda samtools    # compiled genomics tools too!
+```
+
+::: incremental
+- Packages install into whatever environment is **active** - check the prompt first
+- Packages come from **channels**:
+  - `conda-forge` (general)
+  - `bioconda` (bio and genomics)
+- This is conda's power over `venv` + `pip`
+  - compiled tools (`samtools`, `bwa`, even R itself)
+  - install the same way as Python packages
+:::
+
+## Step 4 - know what you have
+
+``` bash
+conda env list       # every environment on this machine (* marks the active one)
+conda list           # every package in the active environment, with versions
+conda list pandas    # ...or just one
+```
+
+::: incremental
+- `conda env list` answers
+  - "what environments do I have?"
+  - and the `*` answers "which one am I in right now?"
+- `conda list` is where the exact version numbers for your methods section come from
+:::
+
+## Step 5 - the record file: `environment.yml`
 
 With the environment active:
 
@@ -170,28 +157,67 @@ dependencies:
 ```
 
 ::: incremental
-- `--from-history` records only what you **asked for**, not all ~200 resolved dependencies - which keeps the file short and portable across operating systems
+- `--from-history` records only what you **asked for**, not all \~200 resolved dependencies - which keeps the file short and portable across operating systems
 - The `sed` drops the machine-specific `prefix:` line - this is the exact form the Talapas documentation recommends for sharing
 - **The habit**: keep an `environment.yml` in each project's repository, next to the code. It is your collaborator instructions, your Talapas deployment recipe, and the environment section of your methods - all one file
 :::
 
-## `renv`: the same idea for R projects
+## Step 6 - recreate the environment, anywhere
 
-``` r
-renv::init()        # once per project: a project-local package library
-renv::snapshot()    # record exact versions into renv.lock
-renv::restore()     # rebuild the library from renv.lock - any machine, any collaborator
+``` bash
+conda env create -f environment.yml    # a collaborator's laptop, a fresh machine, or Talapas
+conda activate rnaseq                  # the name comes from inside the file
 ```
 
 ::: incremental
-- Per-project, like `venv` - the library and `renv.lock` live in the project folder
-- Manages **R packages only**; conda can provide R itself (pinned) on a cluster, and renv pins the packages inside it - the two compose
-- On a laptop where you already maintain R directly there is usually no rush to adopt it; it matters most for published pipelines and shared projects
+- The `.yml` is the environment's **recipe**: anyone - including future you - rebuilds the identical toolchain with one command
+- The *same* file works on your laptop and on **Talapas** - in the second hour you will watch it happen
 :::
 
-## The laptop-cluster loop, end to end
+## Step 7 - delete an environment
 
-The whole reason this lecture exists:
+``` bash
+conda env remove -n rnaseq
+```
+
+::: incremental
+- Safe *because* you recorded it: the `.yml` rebuilds the environment in minutes
+- Environments are disposable; the record file is permanent - **commit the record, never the environment**
+- Finished or abandoned projects don't need to keep their environments around - the record is enough
+:::
+
+## All the steps together for one environment
+
+All seven steps, in two minutes - watch the prompt:
+
+``` bash
+conda create -n demo python=3.12 pandas    # build it
+conda activate demo                        #   prompt: (base) -> (demo)
+which python3                              # proof: inside the environment
+python3 -c "import pandas; print(pandas.__version__)"
+conda env export --from-history            # the record
+conda deactivate                           #   prompt: (demo) -> (base)
+conda env remove -n demo                   # destroy it...
+conda env create -f environment.yml        # ...and resurrect it from the record
+```
+
+## When conda goes wrong - the three classics
+
+::: incremental
+- **"I installed it but `import` can't find it"**
+  - you installed into one environment and are running another
+  - `which python3` and the `(name)` in your prompt are the diagnosis
+  - `conda activate` is the cure
+- **Everything says `(base)`**
+  - you never activated, so packages are piling up in conda's own default environment
+  - keep `base` empty; always work in a named environment
+- **"Should I `pip install` inside a conda env?"**
+  - sometimes you must (a package only on PyPI)
+  - Rule of thumb: **conda first, pip last**
+  - note pip-installed packages in `environment.yml` under a `pip:` entry so the record stays correct
+:::
+
+## The laptop to cluster loop
 
 1.  Develop and test in a small environment on your laptop
 2.  `conda env export --from-history | sed '/prefix:/d' > environment.yml`; commit it to the project repo
@@ -213,13 +239,17 @@ python3 scripts/analysis.py data/Stickle_RNAseq.tsv results/
 ```
 
 ::: callout-tip
-The scheduler's rule, coming in the second hour: request only what you need. This hour's addition: **record what you ran it with**. Together they are the recipe for results you can defend.
+- The scheduler's rule, coming in the second hour: request only what you need.
+
+- This hour's addition: **record what you ran it with**.
+
+- Together they are the recipe for your results.
 :::
 
 ## Beyond environments: containers
 
 | Layer | Isolates | Travels between clusters? |
-|---|---|---|
+|------------------------|------------------------|------------------------|
 | **Environment** (venv/conda/renv) | packages + interpreter | yes, via the record file (rebuilt) |
 | **Container** (Apptainer/Docker) | an entire operating system + software stack | yes, as one image file (bit-identical) |
 
@@ -229,17 +259,11 @@ The scheduler's rule, coming in the second hour: request only what you need. Thi
 - We won't need containers in this course - but when a paper ships one, you now know what it is: [Ch. 20](../book/chapters/20-hpc-talapas.html#sec-software-layers)
 :::
 
-## Your turn
-
-1.  This week, on your laptop: create a conda environment, export its `environment.yml`, destroy it, and rebuild it from the file ([Ex 9](../Exercise_Folder/Exercises_Week09.qmd) walks through every step) - then commit the file to the repository you made in Week 8
-2.  This week, on Talapas: rebuild that same environment on the cluster and prove it travels - a batch job that activates it and prints `pandas.__version__` from a compute node ([Ex 10](../Exercise_Folder/Exercises_Week10.qmd) closes the loop, and the second hour today walks the whole pattern end to end)
-3.  **For your term project**: create its environment *now*, commit the `environment.yml`, and do all remaining project computing inside it
-
 ## Summary
 
--   One project, one environment - projects can't break each other, and every result has a recorded toolchain
--   `venv` + `requirements.txt` for pure Python; **`conda` + `environment.yml`** for anything (and everything bioinformatic); `renv` + `renv.lock` for R
--   **Commit the record file, never the environment** - the environment is rebuilt, the record is shared
--   The same `environment.yml` works on your laptop and on Talapas - that loop *is* reproducible computing
--   Other tools you'll meet in the wild (`mamba`, `micromamba`, `pixi`, `uv`): [Ch. 20's ecosystem section](../book/chapters/20-hpc-talapas.html#sec-env-ecosystem) sorts them out - the dividing line is always "can it install `samtools`?"
--   Up next, in the second hour (L10): **Talapas** - taking the scripts and environments you now have to UO's cluster, and finishing with a real differential-expression analysis run through SLURM. If your Talapas account isn't working yet ([Ex 7](../Exercise_Folder/Exercises_Week07.qmd) ends with the account check), tell me at the break
+- One project, one environment - projects can't break each other, and every result has a recorded toolchain
+- `venv` + `requirements.txt` for pure Python; **`conda` + `environment.yml`** for anything (and everything bioinformatic); `renv` + `renv.lock` for R
+- **Commit the record file, never the environment** - the environment is rebuilt, the record is shared
+- The same `environment.yml` works on your laptop and on Talapas - that loop *is* reproducible computing
+- Other tools you'll meet in the wild (`mamba`, `micromamba`, `pixi`, `uv`): [Ch. 20's ecosystem section](../book/chapters/20-hpc-talapas.html#sec-env-ecosystem) sorts them out - the dividing line is always "can it install `samtools`?"
+- Up next, in the second hour (L10): **Talapas** - taking the scripts and environments you now have to UO's cluster, and finishing with a real differential-expression analysis run through SLURM. If your Talapas account isn't working yet ([Ex 7](../Exercise_Folder/Exercises_Week07.qmd) ends with the account check), tell me at the break

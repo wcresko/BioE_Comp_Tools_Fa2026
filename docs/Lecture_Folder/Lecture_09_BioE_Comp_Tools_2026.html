@@ -223,43 +223,37 @@ Bill Cresko
 <section id="goals-for-today" class="slide level2">
 <h2>Goals for today</h2>
 <ul>
-<li>Why every project needs its own software toolbox - “dependency hell” and the reproducibility payoff</li>
-<li>The three tools: <code>venv</code> (Python), <code>conda</code> (anything), <code>renv</code> (R) - and the record file each one leaves</li>
-<li><code>conda</code> in depth: channels, Miniforge, <code>environment.yml</code></li>
-<li>The laptop-cluster loop: build at home, rebuild on Talapas, use inside a batch job</li>
-<li>A word on containers - the strongest guarantee of all</li>
+<li>Why every project needs its own software toolbox
+<ul>
+<li>“dependency hell”</li>
+<li>reproducibility payoff</li>
+</ul></li>
+<li>The three tools:
+<ul>
+<li><code>conda</code> (anything)</li>
+<li><code>venv</code> (Python)</li>
+<li><code>renv</code> (R)</li>
+</ul></li>
+<li><code>conda</code> in depth
+<ul>
+<li>channels</li>
+<li>Miniforge</li>
+<li><code>environment.yml</code></li>
+</ul></li>
 </ul>
-</section>
-<section>
-<section id="environments-giving-every-project-its-own-toolbox" class="title-slide slide level1 center">
-<h1>Environments: giving every project its own toolbox</h1>
-
 </section>
 <section id="why-environments" class="slide level2">
 <h2>Why environments?</h2>
 <ul>
-<li class="fragment">By default your computer has <strong>one</strong> R and <strong>one</strong> Python - and every project installs packages into it</li>
-<li class="fragment">Project A needs pandas 2.2; reproducing last year’s analysis needs pandas 1.5. Upgrade for one and you silently break the other - “<strong>dependency hell</strong>”</li>
-<li class="fragment">From the bootcamp: “which Python did that install go into?” is the #1 Python headache</li>
+<li class="fragment">By default your computer has <strong>one</strong> R and <strong>one</strong> Python and every project installs packages into it</li>
+<li class="fragment">Project A needs pandas 2.2 but reproducing last year’s analysis needs pandas 1.5.</li>
+<li class="fragment">Upgrade for one and you silently break the other - “<strong>dependency hell</strong>”</li>
 <li class="fragment">An <strong>environment</strong> is an isolated set of packages (and an interpreter) for <strong>one project</strong></li>
-<li class="fragment">Three payoffs:
-<ul>
-<li class="fragment">projects cannot break each other</li>
-<li class="fragment">you can <strong>record</strong> exactly which versions produced a result</li>
-<li class="fragment">a collaborator - or Talapas - can <strong>rebuild</strong> the same setup from that record</li>
-</ul></li>
 </ul>
-</section>
-<section id="the-problem-in-one-picture" class="slide level2">
-<h2>The problem, in one picture</h2>
 
-<img data-src="../images/Lec09_img004.svg" class="quarto-figure quarto-figure-center r-stretch" style="width:95.0%"><ul>
-<li class="fragment">Left: both projects share one <code>site-packages/</code> - whichever pandas was installed <em>last</em> wins, and nothing warns you</li>
-<li class="fragment">Right: each project carries its own interpreter and packages - and a <strong>record file</strong> that says exactly what is inside</li>
-</ul>
-</section>
-<section id="the-three-environment-tools-you-will-meet" class="slide level2">
-<h2>The three environment tools you will meet</h2>
+<img data-src="../images/Lec09_img004.svg" class="quarto-figure quarto-figure-center r-stretch" style="width:95.0%"></section>
+<section id="three-commonly-used-environment-tools" class="slide level2">
+<h2>Three commonly used environment tools</h2>
 <table class="caption-top">
 <colgroup>
 <col style="width: 25%">
@@ -297,134 +291,166 @@ Bill Cresko
 </tbody>
 </table>
 <ul>
-<li class="fragment"><strong><code>venv</code></strong> is the Python default on your laptop - you have used it since the bootcamp</li>
-<li class="fragment"><strong><code>conda</code></strong> is the standard in bioinformatics and on <strong>Talapas</strong> (the cluster we meet in the second hour) - one tool for <em>any</em> software</li>
+<li class="fragment"><strong><code>venv</code></strong> is the Python default on your laptop</li>
+<li class="fragment"><strong><code>conda</code></strong> is the standard in bioinformatics and on <strong>Talapas</strong> - one tool for <em>any</em> software</li>
 <li class="fragment"><strong><code>renv</code></strong> for R projects: <code>renv::init()</code> once, <code>renv::snapshot()</code> to record, <code>renv::restore()</code> to rebuild</li>
-<li class="fragment">Whichever you use: <strong>commit the record file to Git - never the environment itself</strong></li>
-</ul>
-</section>
-<section id="conda-in-practice---on-your-own-computer" class="slide level2">
-<h2><code>conda</code> in practice - on your own computer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a></a><span class="co"># Install once: Miniforge, from https://conda-forge.org/download/</span></span>
-<span id="cb1-2"><a></a></span>
-<span id="cb1-3"><a></a><span class="ex">conda</span> create <span class="at">-n</span> rnaseq python=3.12 pandas matplotlib   <span class="co"># make a named environment - once</span></span>
-<span id="cb1-4"><a></a><span class="ex">conda</span> activate rnaseq                                  <span class="co"># turn it on - every session</span></span>
-<span id="cb1-5"><a></a><span class="ex">conda</span> install <span class="at">-c</span> bioconda samtools                     <span class="co"># compiled genomics tools too!</span></span>
-<span id="cb1-6"><a></a><span class="ex">conda</span> env export <span class="op">&gt;</span> environment.yml                     <span class="co"># record it, to rebuild anywhere</span></span>
-<span id="cb1-7"><a></a><span class="ex">conda</span> deactivate                                       <span class="co"># turn it off</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li class="fragment">Environments are <strong>named and central</strong>, not per-folder: <code>conda env list</code> shows them all</li>
-<li class="fragment">Packages come from <strong>channels</strong>: <code>conda-forge</code> (general) and <code>bioconda</code> (genomics)</li>
-<li class="fragment">Install <strong>Miniforge</strong>, not Anaconda - Anaconda’s default channel requires a paid license at organizations like UO; Miniforge defaults to the free <code>conda-forge</code></li>
-<li class="fragment">Modern conda uses the fast <strong>libmamba</strong> solver by default; <code>mamba</code> is its older drop-in cousin, still seen in cluster docs</li>
-<li class="fragment">In a few slides the <em>same</em> <code>environment.yml</code> rebuilds this environment on Talapas - and in the second hour you will watch it happen: <code>conda env create -f environment.yml</code></li>
 </ul>
 </section>
 <section id="anaconda-miniconda-miniforge---which-one-and-why" class="slide level2">
 <h2>Anaconda, Miniconda, Miniforge - which one, and why</h2>
 
 <img data-src="../images/Lec09_img005.svg" class="quarto-figure quarto-figure-center r-stretch" style="width:100.0%"><ul>
-<li class="fragment">All three give you the <strong>same <code>conda</code> command</strong> - they differ in what comes preinstalled and which channel is the default</li>
-<li class="fragment"><strong>Anaconda</strong> = conda + 250 packages you didn’t choose + a GUI + a channel that needs a <strong>paid license</strong> at organizations like UO</li>
-<li class="fragment"><strong>Miniconda</strong> = just the engine, but still pointed at that licensed channel</li>
-<li class="fragment"><strong>Miniforge</strong> = the same engine pointed at the free, community <strong>conda-forge</strong> channel - which is why it’s the one you install</li>
+<li class="fragment">All three give you the same <code>conda</code> command - they differ in the default <strong>channel</strong> and how much comes pre-installed</li>
+<li class="fragment">Install <strong>Miniforge</strong>, once, from <a href="https://conda-forge.org/download/" class="uri">https://conda-forge.org/download/</a> - minimal, free for everyone, and <code>conda-forge</code> is the default channel</li>
+<li class="fragment">Modern conda uses the fast <strong>libmamba</strong> solver by default; <code>mamba</code> is its older drop-in cousin, still seen in cluster docs</li>
 </ul>
 </section>
-<section id="live-demo---one-environment-cradle-to-grave" class="slide level2">
-<h2>Live demo - one environment, cradle to grave</h2>
-<p>Watch the prompt - it tells you where you are the whole time:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a></a><span class="ex">conda</span> create <span class="at">-n</span> demo python=3.12 pandas    <span class="co"># build it</span></span>
-<span id="cb2-2"><a></a><span class="ex">conda</span> activate demo                        <span class="co">#   prompt: (base) -&gt; (demo)</span></span>
-<span id="cb2-3"><a></a><span class="fu">which</span> python3                              <span class="co"># proof: inside the environment</span></span>
-<span id="cb2-4"><a></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">"import pandas; print(pandas.__version__)"</span></span>
-<span id="cb2-5"><a></a><span class="ex">conda</span> env export <span class="at">--from-history</span>            <span class="co"># the record</span></span>
-<span id="cb2-6"><a></a><span class="ex">conda</span> deactivate                           <span class="co">#   prompt: (demo) -&gt; (base)</span></span>
-<span id="cb2-7"><a></a><span class="ex">conda</span> env remove <span class="at">-n</span> demo                   <span class="co"># destroy it...</span></span>
-<span id="cb2-8"><a></a><span class="ex">conda</span> env create <span class="at">-f</span> environment.yml        <span class="co"># ...and resurrect it from the record</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="callout callout-tip callout-titled callout-style-default">
-<div class="callout-body">
-<div class="callout-title">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<p><strong>Tip</strong></p>
-</div>
-<div class="callout-content">
-<p>This whole lifecycle is <a href="../Exercise_Folder/Exercises_Week09.html">Ex 9</a> - do it once yourself this week and environments will never feel mysterious again.</p>
-</div>
-</div>
-</div>
-</section>
-<section id="when-conda-goes-wrong---the-three-classics" class="slide level2">
-<h2>When conda goes wrong - the three classics</h2>
+<section id="step-1---create-an-environment" class="slide level2">
+<h2>Step 1 - create an environment</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb1-1"><a></a><span class="ex">conda</span> create <span class="at">-n</span> rnaseq python=3.12</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li class="fragment"><strong>“I installed it but <code>import</code> can’t find it”</strong> - you installed into one environment and are running another. <code>which python3</code> and the <code>(name)</code> in your prompt are the diagnosis; <code>conda activate</code> is the cure</li>
-<li class="fragment"><strong>Everything says <code>(base)</code></strong> - you never activated, so packages are piling up in conda’s own default environment, recreating the one-big-Python problem. Keep <code>base</code> empty; always work in a named environment</li>
-<li class="fragment"><strong>“Should I <code>pip install</code> inside a conda env?”</strong> - sometimes you must (a package only on PyPI). Rule of thumb: <strong>conda first, pip last</strong>, and note pip-installed packages in <code>environment.yml</code> under a <code>pip:</code> entry so the record stays honest</li>
+<li class="fragment"><strong>One project, one environment</strong> - create it once, named after the project</li>
+<li class="fragment">Environments are <strong>named and central</strong> - they live in conda’s own folder, not in the project folder (unlike <code>venv</code> and <code>renv</code>)</li>
+<li class="fragment">Pin the interpreter at creation (<code>python=3.12</code>); packages can be listed here too, or added later</li>
 </ul>
 </section>
-<section id="venv-in-practice---the-python-default" class="slide level2">
-<h2><code>venv</code> in practice - the Python default</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a></a><span class="ex">python3</span> <span class="at">-m</span> venv .venv               <span class="co"># create, once - lives INSIDE the project folder</span></span>
-<span id="cb3-2"><a></a><span class="bu">source</span> .venv/bin/activate           <span class="co"># turn it on - every session; prompt shows (.venv)</span></span>
-<span id="cb3-3"><a></a><span class="ex">pip</span> install pandas matplotlib       <span class="co"># installs land in the environment, nowhere else</span></span>
-<span id="cb3-4"><a></a><span class="ex">pip</span> freeze <span class="op">&gt;</span> requirements.txt       <span class="co"># record it - the recipe a collaborator rebuilds from</span></span>
-<span id="cb3-5"><a></a><span class="ex">deactivate</span>                          <span class="co"># turn it off</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="step-2---activate-and-deactivate" class="slide level2">
+<h2>Step 2 - activate and deactivate</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb2-1"><a></a><span class="ex">conda</span> activate rnaseq     <span class="co"># turn it on - every session:  (base) -&gt; (rnaseq)</span></span>
+<span id="cb2-2"><a></a><span class="ex">conda</span> deactivate          <span class="co"># turn it off:                 (rnaseq) -&gt; (base)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li class="fragment">The environment <strong>is</strong> the <code>.venv/</code> folder - delete the folder, the environment is gone</li>
-<li class="fragment"><code>requirements.txt</code> is the pip-world counterpart of <code>environment.yml</code>: <code>pip install -r requirements.txt</code> rebuilds</li>
-<li class="fragment">A venv <em>borrows</em> your existing Python and manages <strong>Python packages only</strong> - for compiled tools (<code>samtools</code>, <code>bwa</code>), you need conda</li>
+<li class="fragment">Creating an environment doesn’t turn it on
+<ul>
+<li class="fragment"><strong>activating</strong> does, in <strong>every new terminal session</strong></li>
+</ul></li>
+<li class="fragment"><strong>Watch the prompt</strong> - it tells you where you are the whole time</li>
+<li class="fragment"><code>(base)</code> is conda’s own default environment
+<ul>
+<li class="fragment">keep it empty, and always work in a named environment</li>
+</ul></li>
 </ul>
 </section>
-<section id="the-record-file-environment.yml" class="slide level2">
-<h2>The record file: <code>environment.yml</code></h2>
+<section id="step-3---add-packages-to-the-environment" class="slide level2">
+<h2>Step 3 - add packages to the environment</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb3-1"><a></a><span class="ex">conda</span> install pandas matplotlib       <span class="co"># from the default channel (conda-forge)</span></span>
+<span id="cb3-2"><a></a><span class="ex">conda</span> install <span class="at">-c</span> bioconda samtools    <span class="co"># compiled genomics tools too!</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">Packages install into whatever environment is <strong>active</strong> - check the prompt first</li>
+<li class="fragment">Packages come from <strong>channels</strong>:
+<ul>
+<li class="fragment"><code>conda-forge</code> (general)</li>
+<li class="fragment"><code>bioconda</code> (bio and genomics)</li>
+</ul></li>
+<li class="fragment">This is conda’s power over <code>venv</code> + <code>pip</code>
+<ul>
+<li class="fragment">compiled tools (<code>samtools</code>, <code>bwa</code>, even R itself)</li>
+<li class="fragment">install the same way as Python packages</li>
+</ul></li>
+</ul>
+</section>
+<section id="step-4---know-what-you-have" class="slide level2">
+<h2>Step 4 - know what you have</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a></a><span class="ex">conda</span> env list       <span class="co"># every environment on this machine (* marks the active one)</span></span>
+<span id="cb4-2"><a></a><span class="ex">conda</span> list           <span class="co"># every package in the active environment, with versions</span></span>
+<span id="cb4-3"><a></a><span class="ex">conda</span> list pandas    <span class="co"># ...or just one</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment"><code>conda env list</code> answers
+<ul>
+<li class="fragment">“what environments do I have?”</li>
+<li class="fragment">and the <code>*</code> answers “which one am I in right now?”</li>
+</ul></li>
+<li class="fragment"><code>conda list</code> is where the exact version numbers for your methods section come from</li>
+</ul>
+</section>
+<section id="step-5---the-record-file-environment.yml" class="slide level2">
+<h2>Step 5 - the record file: <code>environment.yml</code></h2>
 <p>With the environment active:</p>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb4-1"><a></a><span class="ex">conda</span> env export <span class="at">--from-history</span> <span class="kw">|</span> <span class="fu">sed</span> <span class="st">'/prefix:/d'</span> <span class="op">&gt;</span> environment.yml</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb5-1"><a></a><span class="fu">name</span><span class="kw">:</span><span class="at"> rnaseq</span></span>
-<span id="cb5-2"><a></a><span class="fu">channels</span><span class="kw">:</span></span>
-<span id="cb5-3"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> bioconda</span></span>
-<span id="cb5-4"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> conda-forge</span></span>
-<span id="cb5-5"><a></a><span class="fu">dependencies</span><span class="kw">:</span></span>
-<span id="cb5-6"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> python=3.12</span></span>
-<span id="cb5-7"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> pandas</span></span>
-<span id="cb5-8"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> matplotlib</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb5-1"><a></a><span class="ex">conda</span> env export <span class="at">--from-history</span> <span class="kw">|</span> <span class="fu">sed</span> <span class="st">'/prefix:/d'</span> <span class="op">&gt;</span> environment.yml</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource yaml number-lines code-with-copy"><code class="sourceCode yaml"><span id="cb6-1"><a></a><span class="fu">name</span><span class="kw">:</span><span class="at"> rnaseq</span></span>
+<span id="cb6-2"><a></a><span class="fu">channels</span><span class="kw">:</span></span>
+<span id="cb6-3"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> bioconda</span></span>
+<span id="cb6-4"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> conda-forge</span></span>
+<span id="cb6-5"><a></a><span class="fu">dependencies</span><span class="kw">:</span></span>
+<span id="cb6-6"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> python=3.12</span></span>
+<span id="cb6-7"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> pandas</span></span>
+<span id="cb6-8"><a></a><span class="at">  </span><span class="kw">-</span><span class="at"> matplotlib</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li class="fragment"><code>--from-history</code> records only what you <strong>asked for</strong>, not all ~200 resolved dependencies - which keeps the file short and portable across operating systems</li>
 <li class="fragment">The <code>sed</code> drops the machine-specific <code>prefix:</code> line - this is the exact form the Talapas documentation recommends for sharing</li>
 <li class="fragment"><strong>The habit</strong>: keep an <code>environment.yml</code> in each project’s repository, next to the code. It is your collaborator instructions, your Talapas deployment recipe, and the environment section of your methods - all one file</li>
 </ul>
 </section>
-<section id="renv-the-same-idea-for-r-projects" class="slide level2">
-<h2><code>renv</code>: the same idea for R projects</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource r number-lines code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a></a>renv<span class="sc">::</span><span class="fu">init</span>()        <span class="co"># once per project: a project-local package library</span></span>
-<span id="cb6-2"><a></a>renv<span class="sc">::</span><span class="fu">snapshot</span>()    <span class="co"># record exact versions into renv.lock</span></span>
-<span id="cb6-3"><a></a>renv<span class="sc">::</span><span class="fu">restore</span>()     <span class="co"># rebuild the library from renv.lock - any machine, any collaborator</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="step-6---recreate-the-environment-anywhere" class="slide level2">
+<h2>Step 6 - recreate the environment, anywhere</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a></a><span class="ex">conda</span> env create <span class="at">-f</span> environment.yml    <span class="co"># a collaborator's laptop, a fresh machine, or Talapas</span></span>
+<span id="cb7-2"><a></a><span class="ex">conda</span> activate rnaseq                  <span class="co"># the name comes from inside the file</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li class="fragment">Per-project, like <code>venv</code> - the library and <code>renv.lock</code> live in the project folder</li>
-<li class="fragment">Manages <strong>R packages only</strong>; conda can provide R itself (pinned) on a cluster, and renv pins the packages inside it - the two compose</li>
-<li class="fragment">On a laptop where you already maintain R directly there is usually no rush to adopt it; it matters most for published pipelines and shared projects</li>
+<li class="fragment">The <code>.yml</code> is the environment’s <strong>recipe</strong>: anyone - including future you - rebuilds the identical toolchain with one command</li>
+<li class="fragment">The <em>same</em> file works on your laptop and on <strong>Talapas</strong> - in the second hour you will watch it happen</li>
 </ul>
 </section>
-<section id="the-laptop-cluster-loop-end-to-end" class="slide level2">
-<h2>The laptop-cluster loop, end to end</h2>
-<p>The whole reason this lecture exists:</p>
+<section id="step-7---delete-an-environment" class="slide level2">
+<h2>Step 7 - delete an environment</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb8-1"><a></a><span class="ex">conda</span> env remove <span class="at">-n</span> rnaseq</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li class="fragment">Safe <em>because</em> you recorded it: the <code>.yml</code> rebuilds the environment in minutes</li>
+<li class="fragment">Environments are disposable; the record file is permanent - <strong>commit the record, never the environment</strong></li>
+<li class="fragment">Finished or abandoned projects don’t need to keep their environments around - the record is enough</li>
+</ul>
+</section>
+<section id="all-the-steps-together-for-one-environment" class="slide level2">
+<h2>All the steps together for one environment</h2>
+<p>All seven steps, in two minutes - watch the prompt:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb9-1"><a></a><span class="ex">conda</span> create <span class="at">-n</span> demo python=3.12 pandas    <span class="co"># build it</span></span>
+<span id="cb9-2"><a></a><span class="ex">conda</span> activate demo                        <span class="co">#   prompt: (base) -&gt; (demo)</span></span>
+<span id="cb9-3"><a></a><span class="fu">which</span> python3                              <span class="co"># proof: inside the environment</span></span>
+<span id="cb9-4"><a></a><span class="ex">python3</span> <span class="at">-c</span> <span class="st">"import pandas; print(pandas.__version__)"</span></span>
+<span id="cb9-5"><a></a><span class="ex">conda</span> env export <span class="at">--from-history</span>            <span class="co"># the record</span></span>
+<span id="cb9-6"><a></a><span class="ex">conda</span> deactivate                           <span class="co">#   prompt: (demo) -&gt; (base)</span></span>
+<span id="cb9-7"><a></a><span class="ex">conda</span> env remove <span class="at">-n</span> demo                   <span class="co"># destroy it...</span></span>
+<span id="cb9-8"><a></a><span class="ex">conda</span> env create <span class="at">-f</span> environment.yml        <span class="co"># ...and resurrect it from the record</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</section>
+<section id="when-conda-goes-wrong---the-three-classics" class="slide level2">
+<h2>When conda goes wrong - the three classics</h2>
+<ul>
+<li class="fragment"><strong>“I installed it but <code>import</code> can’t find it”</strong>
+<ul>
+<li class="fragment">you installed into one environment and are running another</li>
+<li class="fragment"><code>which python3</code> and the <code>(name)</code> in your prompt are the diagnosis</li>
+<li class="fragment"><code>conda activate</code> is the cure</li>
+</ul></li>
+<li class="fragment"><strong>Everything says <code>(base)</code></strong>
+<ul>
+<li class="fragment">you never activated, so packages are piling up in conda’s own default environment</li>
+<li class="fragment">keep <code>base</code> empty; always work in a named environment</li>
+</ul></li>
+<li class="fragment"><strong>“Should I <code>pip install</code> inside a conda env?”</strong>
+<ul>
+<li class="fragment">sometimes you must (a package only on PyPI)</li>
+<li class="fragment">Rule of thumb: <strong>conda first, pip last</strong></li>
+<li class="fragment">note pip-installed packages in <code>environment.yml</code> under a <code>pip:</code> entry so the record stays correct</li>
+</ul></li>
+</ul>
+</section>
+<section id="the-laptop-to-cluster-loop" class="slide level2">
+<h2>The laptop to cluster loop</h2>
 <ol type="1">
 <li>Develop and test in a small environment on your laptop</li>
 <li><code>conda env export --from-history | sed '/prefix:/d' &gt; environment.yml</code>; commit it to the project repo</li>
 <li>On Talapas: <code>module load miniconda3</code>, then <code>conda env create -f environment.yml</code></li>
 <li>Run at scale via SLURM - with the <strong>identical toolchain</strong>:</li>
 </ol>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb7-1"><a></a><span class="co">#!/bin/bash</span></span>
-<span id="cb7-2"><a></a><span class="co">#SBATCH --job-name=rnaseq_run</span></span>
-<span id="cb7-3"><a></a><span class="co">#SBATCH --account=&lt;your_pirg&gt;</span></span>
-<span id="cb7-4"><a></a><span class="co">#SBATCH --partition=compute</span></span>
-<span id="cb7-5"><a></a><span class="co">#SBATCH --time=02:00:00</span></span>
-<span id="cb7-6"><a></a><span class="co">#SBATCH --mem=8G</span></span>
-<span id="cb7-7"><a></a></span>
-<span id="cb7-8"><a></a><span class="ex">module</span> load miniconda3/20240410     <span class="co"># every batch job starts with a clean shell,</span></span>
-<span id="cb7-9"><a></a><span class="ex">conda</span> activate rnaseq               <span class="co"># so BOTH lines go inside the script</span></span>
-<span id="cb7-10"><a></a></span>
-<span id="cb7-11"><a></a><span class="ex">python3</span> scripts/analysis.py data/Stickle_RNAseq.tsv results/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb10-1"><a></a><span class="co">#!/bin/bash</span></span>
+<span id="cb10-2"><a></a><span class="co">#SBATCH --job-name=rnaseq_run</span></span>
+<span id="cb10-3"><a></a><span class="co">#SBATCH --account=&lt;your_pirg&gt;</span></span>
+<span id="cb10-4"><a></a><span class="co">#SBATCH --partition=compute</span></span>
+<span id="cb10-5"><a></a><span class="co">#SBATCH --time=02:00:00</span></span>
+<span id="cb10-6"><a></a><span class="co">#SBATCH --mem=8G</span></span>
+<span id="cb10-7"><a></a></span>
+<span id="cb10-8"><a></a><span class="ex">module</span> load miniconda3/20240410     <span class="co"># every batch job starts with a clean shell,</span></span>
+<span id="cb10-9"><a></a><span class="ex">conda</span> activate rnaseq               <span class="co"># so BOTH lines go inside the script</span></span>
+<span id="cb10-10"><a></a></span>
+<span id="cb10-11"><a></a><span class="ex">python3</span> scripts/analysis.py data/Stickle_RNAseq.tsv results/</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="callout callout-tip callout-titled callout-style-default">
 <div class="callout-body">
 <div class="callout-title">
@@ -434,7 +460,11 @@ Bill Cresko
 <p><strong>Tip</strong></p>
 </div>
 <div class="callout-content">
-<p>The scheduler’s rule, coming in the second hour: request only what you need. This hour’s addition: <strong>record what you ran it with</strong>. Together they are the recipe for results you can defend.</p>
+<ul>
+<li><p>The scheduler’s rule, coming in the second hour: request only what you need.</p></li>
+<li><p>This hour’s addition: <strong>record what you ran it with</strong>.</p></li>
+<li><p>Together they are the recipe for your results.</p></li>
+</ul>
 </div>
 </div>
 </div>
@@ -473,14 +503,6 @@ Bill Cresko
 <li class="fragment">We won’t need containers in this course - but when a paper ships one, you now know what it is: <a href="../book/chapters/20-hpc-talapas.html#sec-software-layers">Ch. 20</a></li>
 </ul>
 </section>
-<section id="your-turn" class="slide level2">
-<h2>Your turn</h2>
-<ol type="1">
-<li>This week, on your laptop: create a conda environment, export its <code>environment.yml</code>, destroy it, and rebuild it from the file (<a href="../Exercise_Folder/Exercises_Week09.html">Ex 9</a> walks through every step) - then commit the file to the repository you made in Week 8</li>
-<li>This week, on Talapas: rebuild that same environment on the cluster and prove it travels - a batch job that activates it and prints <code>pandas.__version__</code> from a compute node (<a href="../Exercise_Folder/Exercises_Week10.html">Ex 10</a> closes the loop, and the second hour today walks the whole pattern end to end)</li>
-<li><strong>For your term project</strong>: create its environment <em>now</em>, commit the <code>environment.yml</code>, and do all remaining project computing inside it</li>
-</ol>
-</section>
 <section id="summary" class="slide level2">
 <h2>Summary</h2>
 <ul>
@@ -493,7 +515,7 @@ Bill Cresko
 </ul>
 
 
-</section></section>
+</section>
     </div>
   <div class="quarto-auto-generated-content" style="display: none;">
 <div class="footer footer-default">

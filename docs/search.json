@@ -109,84 +109,98 @@
     "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#goals-for-today",
     "title": "Lecture 09",
     "section": "Goals for today",
-    "text": "Goals for today\n\nWhy every project needs its own software toolbox - “dependency hell” and the reproducibility payoff\nThe three tools: venv (Python), conda (anything), renv (R) - and the record file each one leaves\nconda in depth: channels, Miniforge, environment.yml\nThe laptop-cluster loop: build at home, rebuild on Talapas, use inside a batch job\nA word on containers - the strongest guarantee of all"
+    "text": "Goals for today\n\nWhy every project needs its own software toolbox\n\n“dependency hell”\nreproducibility payoff\n\nThe three tools:\n\nconda (anything)\nvenv (Python)\nrenv (R)\n\nconda in depth\n\nchannels\nMiniforge\nenvironment.yml"
   },
   {
     "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#why-environments",
     "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#why-environments",
     "title": "Lecture 09",
     "section": "Why environments?",
-    "text": "Why environments?\n\nBy default your computer has one R and one Python - and every project installs packages into it\nProject A needs pandas 2.2; reproducing last year’s analysis needs pandas 1.5. Upgrade for one and you silently break the other - “dependency hell”\nFrom the bootcamp: “which Python did that install go into?” is the #1 Python headache\nAn environment is an isolated set of packages (and an interpreter) for one project\nThree payoffs:\n\nprojects cannot break each other\nyou can record exactly which versions produced a result\na collaborator - or Talapas - can rebuild the same setup from that record"
+    "text": "Why environments?\n\nBy default your computer has one R and one Python and every project installs packages into it\nProject A needs pandas 2.2 but reproducing last year’s analysis needs pandas 1.5.\nUpgrade for one and you silently break the other - “dependency hell”\nAn environment is an isolated set of packages (and an interpreter) for one project"
   },
   {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-problem-in-one-picture",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-problem-in-one-picture",
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#three-commonly-used-environment-tools",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#three-commonly-used-environment-tools",
     "title": "Lecture 09",
-    "section": "The problem, in one picture",
-    "text": "The problem, in one picture\n\n\nLeft: both projects share one site-packages/ - whichever pandas was installed last wins, and nothing warns you\nRight: each project carries its own interpreter and packages - and a record file that says exactly what is inside"
-  },
-  {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-three-environment-tools-you-will-meet",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-three-environment-tools-you-will-meet",
-    "title": "Lecture 09",
-    "section": "The three environment tools you will meet",
-    "text": "The three environment tools you will meet\n\n\n\n\n\n\n\n\n\nTool\nFor\nEnvironments live…\nThe record you share\n\n\n\n\nvenv (+ pip)\nPython\nin the project folder (.venv/)\nrequirements.txt\n\n\nconda / mamba\nPython plus compiled tools (samtools, even R)\ncentrally, by name (conda env list)\nenvironment.yml\n\n\nrenv\nR\nin the project folder\nrenv.lock\n\n\n\n\nvenv is the Python default on your laptop - you have used it since the bootcamp\nconda is the standard in bioinformatics and on Talapas (the cluster we meet in the second hour) - one tool for any software\nrenv for R projects: renv::init() once, renv::snapshot() to record, renv::restore() to rebuild\nWhichever you use: commit the record file to Git - never the environment itself"
-  },
-  {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#conda-in-practice---on-your-own-computer",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#conda-in-practice---on-your-own-computer",
-    "title": "Lecture 09",
-    "section": "conda in practice - on your own computer",
-    "text": "conda in practice - on your own computer\n# Install once: Miniforge, from https://conda-forge.org/download/\n\nconda create -n rnaseq python=3.12 pandas matplotlib   # make a named environment - once\nconda activate rnaseq                                  # turn it on - every session\nconda install -c bioconda samtools                     # compiled genomics tools too!\nconda env export &gt; environment.yml                     # record it, to rebuild anywhere\nconda deactivate                                       # turn it off\n\nEnvironments are named and central, not per-folder: conda env list shows them all\nPackages come from channels: conda-forge (general) and bioconda (genomics)\nInstall Miniforge, not Anaconda - Anaconda’s default channel requires a paid license at organizations like UO; Miniforge defaults to the free conda-forge\nModern conda uses the fast libmamba solver by default; mamba is its older drop-in cousin, still seen in cluster docs\nIn a few slides the same environment.yml rebuilds this environment on Talapas - and in the second hour you will watch it happen: conda env create -f environment.yml"
+    "section": "Three commonly used environment tools",
+    "text": "Three commonly used environment tools\n\n\n\n\n\n\n\n\n\nTool\nFor\nEnvironments live…\nThe record you share\n\n\n\n\nvenv (+ pip)\nPython\nin the project folder (.venv/)\nrequirements.txt\n\n\nconda / mamba\nPython plus compiled tools (samtools, even R)\ncentrally, by name (conda env list)\nenvironment.yml\n\n\nrenv\nR\nin the project folder\nrenv.lock\n\n\n\n\nvenv is the Python default on your laptop\nconda is the standard in bioinformatics and on Talapas - one tool for any software\nrenv for R projects: renv::init() once, renv::snapshot() to record, renv::restore() to rebuild"
   },
   {
     "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#anaconda-miniconda-miniforge---which-one-and-why",
     "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#anaconda-miniconda-miniforge---which-one-and-why",
     "title": "Lecture 09",
     "section": "Anaconda, Miniconda, Miniforge - which one, and why",
-    "text": "Anaconda, Miniconda, Miniforge - which one, and why\n\n\nAll three give you the same conda command - they differ in what comes preinstalled and which channel is the default\nAnaconda = conda + 250 packages you didn’t choose + a GUI + a channel that needs a paid license at organizations like UO\nMiniconda = just the engine, but still pointed at that licensed channel\nMiniforge = the same engine pointed at the free, community conda-forge channel - which is why it’s the one you install"
+    "text": "Anaconda, Miniconda, Miniforge - which one, and why\n\n\nAll three give you the same conda command - they differ in the default channel and how much comes pre-installed\nInstall Miniforge, once, from https://conda-forge.org/download/ - minimal, free for everyone, and conda-forge is the default channel\nModern conda uses the fast libmamba solver by default; mamba is its older drop-in cousin, still seen in cluster docs"
   },
   {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#live-demo---one-environment-cradle-to-grave",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#live-demo---one-environment-cradle-to-grave",
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-1---create-an-environment",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-1---create-an-environment",
     "title": "Lecture 09",
-    "section": "Live demo - one environment, cradle to grave",
-    "text": "Live demo - one environment, cradle to grave\nWatch the prompt - it tells you where you are the whole time:\nconda create -n demo python=3.12 pandas    # build it\nconda activate demo                        #   prompt: (base) -&gt; (demo)\nwhich python3                              # proof: inside the environment\npython3 -c \"import pandas; print(pandas.__version__)\"\nconda env export --from-history            # the record\nconda deactivate                           #   prompt: (demo) -&gt; (base)\nconda env remove -n demo                   # destroy it...\nconda env create -f environment.yml        # ...and resurrect it from the record\n\n\n\n\n\n\nTip\n\n\nThis whole lifecycle is Ex 9 - do it once yourself this week and environments will never feel mysterious again."
+    "section": "Step 1 - create an environment",
+    "text": "Step 1 - create an environment\nconda create -n rnaseq python=3.12\n\nOne project, one environment - create it once, named after the project\nEnvironments are named and central - they live in conda’s own folder, not in the project folder (unlike venv and renv)\nPin the interpreter at creation (python=3.12); packages can be listed here too, or added later"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-2---activate-and-deactivate",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-2---activate-and-deactivate",
+    "title": "Lecture 09",
+    "section": "Step 2 - activate and deactivate",
+    "text": "Step 2 - activate and deactivate\nconda activate rnaseq     # turn it on - every session:  (base) -&gt; (rnaseq)\nconda deactivate          # turn it off:                 (rnaseq) -&gt; (base)\n\nCreating an environment doesn’t turn it on\n\nactivating does, in every new terminal session\n\nWatch the prompt - it tells you where you are the whole time\n(base) is conda’s own default environment\n\nkeep it empty, and always work in a named environment"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-3---add-packages-to-the-environment",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-3---add-packages-to-the-environment",
+    "title": "Lecture 09",
+    "section": "Step 3 - add packages to the environment",
+    "text": "Step 3 - add packages to the environment\nconda install pandas matplotlib       # from the default channel (conda-forge)\nconda install -c bioconda samtools    # compiled genomics tools too!\n\nPackages install into whatever environment is active - check the prompt first\nPackages come from channels:\n\nconda-forge (general)\nbioconda (bio and genomics)\n\nThis is conda’s power over venv + pip\n\ncompiled tools (samtools, bwa, even R itself)\ninstall the same way as Python packages"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-4---know-what-you-have",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-4---know-what-you-have",
+    "title": "Lecture 09",
+    "section": "Step 4 - know what you have",
+    "text": "Step 4 - know what you have\nconda env list       # every environment on this machine (* marks the active one)\nconda list           # every package in the active environment, with versions\nconda list pandas    # ...or just one\n\nconda env list answers\n\n“what environments do I have?”\nand the * answers “which one am I in right now?”\n\nconda list is where the exact version numbers for your methods section come from"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-5---the-record-file-environment.yml",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-5---the-record-file-environment.yml",
+    "title": "Lecture 09",
+    "section": "Step 5 - the record file: environment.yml",
+    "text": "Step 5 - the record file: environment.yml\nWith the environment active:\nconda env export --from-history | sed '/prefix:/d' &gt; environment.yml\nname: rnaseq\nchannels:\n  - bioconda\n  - conda-forge\ndependencies:\n  - python=3.12\n  - pandas\n  - matplotlib\n\n--from-history records only what you asked for, not all ~200 resolved dependencies - which keeps the file short and portable across operating systems\nThe sed drops the machine-specific prefix: line - this is the exact form the Talapas documentation recommends for sharing\nThe habit: keep an environment.yml in each project’s repository, next to the code. It is your collaborator instructions, your Talapas deployment recipe, and the environment section of your methods - all one file"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-6---recreate-the-environment-anywhere",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-6---recreate-the-environment-anywhere",
+    "title": "Lecture 09",
+    "section": "Step 6 - recreate the environment, anywhere",
+    "text": "Step 6 - recreate the environment, anywhere\nconda env create -f environment.yml    # a collaborator's laptop, a fresh machine, or Talapas\nconda activate rnaseq                  # the name comes from inside the file\n\nThe .yml is the environment’s recipe: anyone - including future you - rebuilds the identical toolchain with one command\nThe same file works on your laptop and on Talapas - in the second hour you will watch it happen"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-7---delete-an-environment",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#step-7---delete-an-environment",
+    "title": "Lecture 09",
+    "section": "Step 7 - delete an environment",
+    "text": "Step 7 - delete an environment\nconda env remove -n rnaseq\n\nSafe because you recorded it: the .yml rebuilds the environment in minutes\nEnvironments are disposable; the record file is permanent - commit the record, never the environment\nFinished or abandoned projects don’t need to keep their environments around - the record is enough"
+  },
+  {
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#all-the-steps-together-for-one-environment",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#all-the-steps-together-for-one-environment",
+    "title": "Lecture 09",
+    "section": "All the steps together for one environment",
+    "text": "All the steps together for one environment\nAll seven steps, in two minutes - watch the prompt:\nconda create -n demo python=3.12 pandas    # build it\nconda activate demo                        #   prompt: (base) -&gt; (demo)\nwhich python3                              # proof: inside the environment\npython3 -c \"import pandas; print(pandas.__version__)\"\nconda env export --from-history            # the record\nconda deactivate                           #   prompt: (demo) -&gt; (base)\nconda env remove -n demo                   # destroy it...\nconda env create -f environment.yml        # ...and resurrect it from the record"
   },
   {
     "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#when-conda-goes-wrong---the-three-classics",
     "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#when-conda-goes-wrong---the-three-classics",
     "title": "Lecture 09",
     "section": "When conda goes wrong - the three classics",
-    "text": "When conda goes wrong - the three classics\n\n“I installed it but import can’t find it” - you installed into one environment and are running another. which python3 and the (name) in your prompt are the diagnosis; conda activate is the cure\nEverything says (base) - you never activated, so packages are piling up in conda’s own default environment, recreating the one-big-Python problem. Keep base empty; always work in a named environment\n“Should I pip install inside a conda env?” - sometimes you must (a package only on PyPI). Rule of thumb: conda first, pip last, and note pip-installed packages in environment.yml under a pip: entry so the record stays honest"
+    "text": "When conda goes wrong - the three classics\n\n“I installed it but import can’t find it”\n\nyou installed into one environment and are running another\nwhich python3 and the (name) in your prompt are the diagnosis\nconda activate is the cure\n\nEverything says (base)\n\nyou never activated, so packages are piling up in conda’s own default environment\nkeep base empty; always work in a named environment\n\n“Should I pip install inside a conda env?”\n\nsometimes you must (a package only on PyPI)\nRule of thumb: conda first, pip last\nnote pip-installed packages in environment.yml under a pip: entry so the record stays correct"
   },
   {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#venv-in-practice---the-python-default",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#venv-in-practice---the-python-default",
+    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-laptop-to-cluster-loop",
+    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-laptop-to-cluster-loop",
     "title": "Lecture 09",
-    "section": "venv in practice - the Python default",
-    "text": "venv in practice - the Python default\npython3 -m venv .venv               # create, once - lives INSIDE the project folder\nsource .venv/bin/activate           # turn it on - every session; prompt shows (.venv)\npip install pandas matplotlib       # installs land in the environment, nowhere else\npip freeze &gt; requirements.txt       # record it - the recipe a collaborator rebuilds from\ndeactivate                          # turn it off\n\nThe environment is the .venv/ folder - delete the folder, the environment is gone\nrequirements.txt is the pip-world counterpart of environment.yml: pip install -r requirements.txt rebuilds\nA venv borrows your existing Python and manages Python packages only - for compiled tools (samtools, bwa), you need conda"
-  },
-  {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-record-file-environment.yml",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-record-file-environment.yml",
-    "title": "Lecture 09",
-    "section": "The record file: environment.yml",
-    "text": "The record file: environment.yml\nWith the environment active:\nconda env export --from-history | sed '/prefix:/d' &gt; environment.yml\nname: rnaseq\nchannels:\n  - bioconda\n  - conda-forge\ndependencies:\n  - python=3.12\n  - pandas\n  - matplotlib\n\n--from-history records only what you asked for, not all ~200 resolved dependencies - which keeps the file short and portable across operating systems\nThe sed drops the machine-specific prefix: line - this is the exact form the Talapas documentation recommends for sharing\nThe habit: keep an environment.yml in each project’s repository, next to the code. It is your collaborator instructions, your Talapas deployment recipe, and the environment section of your methods - all one file"
-  },
-  {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#renv-the-same-idea-for-r-projects",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#renv-the-same-idea-for-r-projects",
-    "title": "Lecture 09",
-    "section": "renv: the same idea for R projects",
-    "text": "renv: the same idea for R projects\nrenv::init()        # once per project: a project-local package library\nrenv::snapshot()    # record exact versions into renv.lock\nrenv::restore()     # rebuild the library from renv.lock - any machine, any collaborator\n\nPer-project, like venv - the library and renv.lock live in the project folder\nManages R packages only; conda can provide R itself (pinned) on a cluster, and renv pins the packages inside it - the two compose\nOn a laptop where you already maintain R directly there is usually no rush to adopt it; it matters most for published pipelines and shared projects"
-  },
-  {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-laptop-cluster-loop-end-to-end",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#the-laptop-cluster-loop-end-to-end",
-    "title": "Lecture 09",
-    "section": "The laptop-cluster loop, end to end",
-    "text": "The laptop-cluster loop, end to end\nThe whole reason this lecture exists:\n\nDevelop and test in a small environment on your laptop\nconda env export --from-history | sed '/prefix:/d' &gt; environment.yml; commit it to the project repo\nOn Talapas: module load miniconda3, then conda env create -f environment.yml\nRun at scale via SLURM - with the identical toolchain:\n\n#!/bin/bash\n#SBATCH --job-name=rnaseq_run\n#SBATCH --account=&lt;your_pirg&gt;\n#SBATCH --partition=compute\n#SBATCH --time=02:00:00\n#SBATCH --mem=8G\n\nmodule load miniconda3/20240410     # every batch job starts with a clean shell,\nconda activate rnaseq               # so BOTH lines go inside the script\n\npython3 scripts/analysis.py data/Stickle_RNAseq.tsv results/\n\n\n\n\n\n\nTip\n\n\nThe scheduler’s rule, coming in the second hour: request only what you need. This hour’s addition: record what you ran it with. Together they are the recipe for results you can defend."
+    "section": "The laptop to cluster loop",
+    "text": "The laptop to cluster loop\n\nDevelop and test in a small environment on your laptop\nconda env export --from-history | sed '/prefix:/d' &gt; environment.yml; commit it to the project repo\nOn Talapas: module load miniconda3, then conda env create -f environment.yml\nRun at scale via SLURM - with the identical toolchain:\n\n#!/bin/bash\n#SBATCH --job-name=rnaseq_run\n#SBATCH --account=&lt;your_pirg&gt;\n#SBATCH --partition=compute\n#SBATCH --time=02:00:00\n#SBATCH --mem=8G\n\nmodule load miniconda3/20240410     # every batch job starts with a clean shell,\nconda activate rnaseq               # so BOTH lines go inside the script\n\npython3 scripts/analysis.py data/Stickle_RNAseq.tsv results/\n\n\n\n\n\n\nTip\n\n\n\nThe scheduler’s rule, coming in the second hour: request only what you need.\nThis hour’s addition: record what you ran it with.\nTogether they are the recipe for your results."
   },
   {
     "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#beyond-environments-containers",
@@ -194,13 +208,6 @@
     "title": "Lecture 09",
     "section": "Beyond environments: containers",
     "text": "Beyond environments: containers\n\n\n\n\n\n\n\n\nLayer\nIsolates\nTravels between clusters?\n\n\n\n\nEnvironment (venv/conda/renv)\npackages + interpreter\nyes, via the record file (rebuilt)\n\n\nContainer (Apptainer/Docker)\nan entire operating system + software stack\nyes, as one image file (bit-identical)\n\n\n\n\nA container is the strongest reproducibility guarantee: the published pipeline runs exactly as shipped, OS and all\nOn HPC systems the tool is Apptainer (Docker needs root; Apptainer doesn’t)\nWe won’t need containers in this course - but when a paper ships one, you now know what it is: Ch. 20"
-  },
-  {
-    "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#your-turn",
-    "href": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#your-turn",
-    "title": "Lecture 09",
-    "section": "Your turn",
-    "text": "Your turn\n\nThis week, on your laptop: create a conda environment, export its environment.yml, destroy it, and rebuild it from the file (Ex 9 walks through every step) - then commit the file to the repository you made in Week 8\nThis week, on Talapas: rebuild that same environment on the cluster and prove it travels - a batch job that activates it and prints pandas.__version__ from a compute node (Ex 10 closes the loop, and the second hour today walks the whole pattern end to end)\nFor your term project: create its environment now, commit the environment.yml, and do all remaining project computing inside it"
   },
   {
     "objectID": "Lecture_Folder/Lecture_09_BioE_Comp_Tools_2026.html#summary",
